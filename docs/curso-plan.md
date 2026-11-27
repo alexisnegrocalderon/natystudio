@@ -43,9 +43,13 @@ modo de recorrido, módulos extra de pulso, nota mínima del examen, certificado
 - Cierre tipo ceremonia: examen → certificado → insignia para compartir.
 - Perfecto en iPhone.
 
+## Decisión: hosting de video
+
+**Bunny Stream.** Costo estimado: ~US$1/mes con pocas alumnas (mínimo mensual) y ~US$0,10–0,20 por alumna que vea el curso completo (entrega a Sudamérica ~US$0,045/GB). Estimación con supuestos (≈10 videos de 10 min, 720p); verificar tarifas en bunny.net/pricing/stream.
+El aula usa un reproductor propio, así que cambiar de proveedor después es sencillo.
+
 ## Pendiente de definir
 
-- Hosting de video: Mux vs Bunny.
 - Duración del acceso (12 meses / de por vida).
 - Cómo se entrega el material: conector de Drive, links por archivo o subir los archivos.
 - Al terminar la migración: **desactivar el link público de Drive**.
