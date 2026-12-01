@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { APPOINTMENT_STATUSES, SERVICE_KINDS } from "./constants";
+import { APPOINTMENT_STATUSES, COURSE_PATH_MODES, SERVICE_KINDS } from "./constants";
 
 /** Acepta formatos chilenos habituales (+56 9 1234 5678, 912345678, 22 123 4567)
  * y guarda sólo los dígitos con prefijo. La validación es deliberadamente
@@ -108,6 +108,52 @@ export const serviceInputSchema = z.object({
   metaDescription: z.string().trim().max(160).optional(),
 });
 export type ServiceInput = z.infer<typeof serviceInputSchema>;
+
+/* ------------------------------------------------------------------ cursos */
+
+export const courseInputSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Usa sólo minúsculas, números y guiones"),
+  title: z.string().trim().min(2).max(140),
+  shortDescription: z.string().trim().max(400).default(""),
+  longDescription: z.string().trim().max(8000).optional(),
+  /** Precio en CLP. En 0 el curso no se puede comprar todavía. */
+  priceClp: z.number().int().min(0).max(10_000_000),
+  /** Meses de acceso desde la compra. Nulo = acceso de por vida. */
+  accessMonths: z.number().int().min(1).max(120).nullable(),
+  pathMode: z.enum(COURSE_PATH_MODES).default("hybrid"),
+  /** Video de bienvenida (id del video en Bunny Stream). */
+  welcomeVideoId: z.string().trim().max(64).optional().or(z.literal("")),
+  imageUrl: z.url().max(500).optional().or(z.literal("")),
+  active: z.boolean().default(false),
+  sortOrder: z.number().int().min(0).default(0),
+});
+export type CourseInput = z.infer<typeof courseInputSchema>;
+
+export const courseModuleInputSchema = z.object({
+  courseId: z.number().int().positive(),
+  title: z.string().trim().min(2).max(140),
+  description: z.string().trim().max(1000).default(""),
+  imageUrl: z.url().max(500).optional().or(z.literal("")),
+});
+export type CourseModuleInput = z.infer<typeof courseModuleInputSchema>;
+
+export const courseLessonInputSchema = z.object({
+  moduleId: z.number().int().positive(),
+  title: z.string().trim().min(2).max(140),
+  /** Objetivo corto de la lección. */
+  summary: z.string().trim().max(400).default(""),
+  /** Texto de la lección (el capítulo del manual); párrafos separados por línea en blanco. */
+  content: z.string().trim().max(40_000).default(""),
+  /** Id del video en Bunny Stream; vacío = lección sin video. */
+  videoId: z.string().trim().max(64).optional().or(z.literal("")),
+  published: z.boolean().default(false),
+});
+export type CourseLessonInput = z.infer<typeof courseLessonInputSchema>;
 
 export const businessHoursInputSchema = z.object({
   locationId: z.number().int().positive(),

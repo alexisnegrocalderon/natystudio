@@ -3,6 +3,7 @@
 import {
   CalendarDays,
   FileText,
+  GraduationCap,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -30,6 +31,7 @@ const ADMIN_LINKS = [
   { href: "/admin/clientas", label: "Clientas", icon: Users },
   { href: "/admin/leads", label: "Interesadas", icon: UserPlus },
   { href: "/admin/servicios", label: "Servicios", icon: Sparkles },
+  { href: "/admin/cursos", label: "Cursos", icon: GraduationCap },
   { href: "/admin/horarios", label: "Horarios", icon: Clock },
   { href: "/admin/blog", label: "Blog", icon: FileText },
   { href: "/admin/ajustes", label: "Ajustes", icon: Settings },
