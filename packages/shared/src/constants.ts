@@ -37,6 +37,9 @@ export type CoursePathMode = (typeof COURSE_PATH_MODES)[number];
 export const ENROLLMENT_STATUSES = ["active", "revoked"] as const;
 export type EnrollmentStatus = (typeof ENROLLMENT_STATUSES)[number];
 
+/** Cookie de sesión de las alumnas del aula. */
+export const STUDENT_SESSION_COOKIE = "naty_student_session";
+
 /** Dispositivos simultáneos por alumna (el plan habla de 2–3). */
 export const MAX_STUDENT_DEVICES = 3;
 

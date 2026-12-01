@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         // Ninguna de estas rutas aporta a la búsqueda: el embudo y el detalle de
         // una reserva son privados, y el panel es de uso interno.
-        disallow: ["/admin", "/admin/", "/reservar", "/reserva/", "/api/"],
+        disallow: ["/admin", "/admin/", "/aula", "/reservar", "/reserva/", "/api/"],
       },
     ],
     sitemap: absoluteUrl("/sitemap.xml"),

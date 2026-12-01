@@ -11,12 +11,18 @@
     "./db": "./src/db/index.ts",
     "./env": "./src/env.ts",
     "./auth/cookies": "./src/auth/cookies.ts",
+    "./auth/session": "./src/auth/session.ts",
     "./scheduler": "./src/scheduler.ts",
+    "./services/aula": "./src/services/aula.ts",
+    "./services/bunny": "./src/services/bunny.ts",
     "./services/calendar": "./src/services/calendar.ts",
+    "./services/course-access": "./src/services/course-access.ts",
     "./services/csv": "./src/services/csv.ts",
     "./services/mercadopago": "./src/services/mercadopago.ts",
     "./services/mercadopago-connection": "./src/services/mercadopago-connection.ts",
     "./services/payments": "./src/services/payments.ts",
+    "./services/rateLimit": "./src/services/rateLimit.ts",
+    "./services/student-auth": "./src/services/student-auth.ts",
     "./routers/admin-customers": "./src/routers/admin-customers.ts"
   },
   "scripts": {

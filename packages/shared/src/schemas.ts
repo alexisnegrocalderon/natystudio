@@ -155,6 +155,22 @@ export const courseLessonInputSchema = z.object({
 });
 export type CourseLessonInput = z.infer<typeof courseLessonInputSchema>;
 
+export const courseLessonFileInputSchema = z.object({
+  lessonId: z.number().int().positive(),
+  title: z.string().trim().min(2).max(140),
+  /** Cuándo usar este documento. */
+  description: z.string().trim().max(600).default(""),
+  /** Ruta exacta en Bunny Storage, p. ej. "MANUAL DEL CURSO/manual.pdf". */
+  path: z.string().trim().min(3).max(500),
+});
+export type CourseLessonFileInput = z.infer<typeof courseLessonFileInputSchema>;
+
+export const enrollStudentInputSchema = z.object({
+  courseId: z.number().int().positive(),
+  name: z.string().trim().min(2).max(120),
+  email: z.email("Revisa el correo").trim().toLowerCase().max(320),
+});
+
 export const businessHoursInputSchema = z.object({
   locationId: z.number().int().positive(),
   entries: z

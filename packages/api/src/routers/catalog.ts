@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { and, asc, eq } from "drizzle-orm";
-import { db, locations, services } from "../db";
+import { courses, db, locations, services } from "../db";
 import { publicProcedure, router } from "../trpc";
 
 const publicLocationColumns = {
@@ -34,6 +34,23 @@ const publicColumns = {
 };
 
 export const catalogRouter = router({
+  /** Cursos publicados desde el panel (los que Naty marcó como visibles). */
+  listCourses: publicProcedure.query(() =>
+    db
+      .select({
+        id: courses.id,
+        slug: courses.slug,
+        title: courses.title,
+        shortDescription: courses.shortDescription,
+        priceClp: courses.priceClp,
+        accessMonths: courses.accessMonths,
+        imageUrl: courses.imageUrl,
+      })
+      .from(courses)
+      .where(eq(courses.active, true))
+      .orderBy(asc(courses.sortOrder), asc(courses.id)),
+  ),
+
   listServices: publicProcedure
     .input(z.object({ kind: z.enum(["service", "course"]).optional() }).optional())
     .query(async ({ input }) => {

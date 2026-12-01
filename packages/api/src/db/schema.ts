@@ -605,6 +605,27 @@ export const courseLessons = pgTable(
 );
 
 /**
+ * Archivos descargables de una lección (PDF del kit clínico, hojas de práctica).
+ * `path` es la ruta exacta dentro de Bunny Storage, tal como aparece allá.
+ */
+export const courseLessonFiles = pgTable(
+  "course_lesson_files",
+  {
+    id: serial("id").primaryKey(),
+    lessonId: integer("lesson_id")
+      .notNull()
+      .references(() => courseLessons.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 140 }).notNull(),
+    /** Cuándo usar este documento. */
+    description: text("description").notNull().default(""),
+    path: varchar("path", { length: 500 }).notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  table => [index("course_lesson_files_lesson_idx").on(table.lessonId, table.sortOrder)],
+);
+
+/**
  * El acceso de una alumna a un curso. La crea el pago aprobado (o Naty a mano
  * desde el panel). `expiresAt` nulo = acceso de por vida. El acceso se revoca
  * cambiando `status`, sin borrar la fila: queda el historial.
@@ -732,3 +753,4 @@ export type CourseModule = typeof courseModules.$inferSelect;
 export type CourseLesson = typeof courseLessons.$inferSelect;
 export type Enrollment = typeof enrollments.$inferSelect;
 export type CoursePayment = typeof coursePayments.$inferSelect;
+export type CourseLessonFile = typeof courseLessonFiles.$inferSelect;

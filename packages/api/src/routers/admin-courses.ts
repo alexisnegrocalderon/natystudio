@@ -1,8 +1,24 @@
 import { TRPCError } from "@trpc/server";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { courseInputSchema, courseLessonInputSchema, courseModuleInputSchema } from "@naty/shared";
-import { db, courseLessons, courseModules, courses, customers, enrollments } from "../db";
+import {
+  courseInputSchema,
+  courseLessonFileInputSchema,
+  courseLessonInputSchema,
+  courseModuleInputSchema,
+  enrollStudentInputSchema,
+} from "@naty/shared";
+import {
+  db,
+  courseLessonFiles,
+  courseLessons,
+  courseModules,
+  courses,
+  customers,
+  enrollments,
+} from "../db";
+import { enrollCustomer, revokeEnrollment } from "../services/aula";
+import { listLibraryVideos } from "../services/bunny";
 import { revalidatePaths } from "../services/revalidate";
 import { adminProcedure, router } from "../trpc";
 
@@ -133,6 +149,25 @@ const lessonsRouter = router({
     }),
 });
 
+const filesRouter = router({
+  create: adminProcedure.input(courseLessonFileInputSchema).mutation(async ({ input }) => {
+    const rows = await db
+      .select({ max: sql<number>`coalesce(max(${courseLessonFiles.sortOrder}), -1)::int` })
+      .from(courseLessonFiles)
+      .where(eq(courseLessonFiles.lessonId, input.lessonId));
+    const [created] = await db
+      .insert(courseLessonFiles)
+      .values({ ...input, sortOrder: (rows[0]?.max ?? -1) + 1 })
+      .returning();
+    return created;
+  }),
+
+  delete: adminProcedure.input(idInput).mutation(async ({ input }) => {
+    await db.delete(courseLessonFiles).where(eq(courseLessonFiles.id, input.id));
+    return { ok: true as const };
+  }),
+});
+
 export const adminCoursesRouter = router({
   list: adminProcedure.query(async () => {
     const rows = await db.select().from(courses).orderBy(asc(courses.sortOrder), asc(courses.id));
@@ -161,11 +196,25 @@ export const adminCoursesRouter = router({
       .where(eq(courseModules.courseId, course.id))
       .orderBy(asc(courseLessons.sortOrder), asc(courseLessons.id));
 
+    const lessonIds = lessons.map(row => row.lesson.id);
+    const files = lessonIds.length
+      ? await db
+          .select()
+          .from(courseLessonFiles)
+          .where(inArray(courseLessonFiles.lessonId, lessonIds))
+          .orderBy(asc(courseLessonFiles.sortOrder), asc(courseLessonFiles.id))
+      : [];
+
     return {
       course,
       modules: modules.map(module => ({
         ...module,
-        lessons: lessons.filter(row => row.lesson.moduleId === module.id).map(row => row.lesson),
+        lessons: lessons
+          .filter(row => row.lesson.moduleId === module.id)
+          .map(row => ({
+            ...row.lesson,
+            files: files.filter(file => file.lessonId === row.lesson.id),
+          })),
       })),
     };
   }),
@@ -221,6 +270,35 @@ export const adminCoursesRouter = router({
         .orderBy(desc(enrollments.createdAt))
     ),
 
+  /** Inscribe a mano (regalos, pagos por transferencia, pruebas). Crea a la alumna si no existe. */
+  enroll: adminProcedure.input(enrollStudentInputSchema).mutation(async ({ input }) => {
+    try {
+      const { created } = await enrollCustomer(input);
+      return { created };
+    } catch (error) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: error instanceof Error ? error.message : "No se pudo inscribir.",
+      });
+    }
+  }),
+
+  revoke: adminProcedure.input(idInput).mutation(async ({ input }) => {
+    await revokeEnrollment(input.id);
+    return { ok: true as const };
+  }),
+
+  /** Videos de la biblioteca de Bunny, para elegir el de cada lección. */
+  bunnyVideos: adminProcedure.query(async () => {
+    try {
+      return { configured: true as const, videos: await listLibraryVideos() };
+    } catch (error) {
+      console.warn("[bunny] no se pudo listar la biblioteca:", error);
+      return { configured: false as const, videos: [] };
+    }
+  }),
+
   modules: modulesRouter,
   lessons: lessonsRouter,
+  files: filesRouter,
 });

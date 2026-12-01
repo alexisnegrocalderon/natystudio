@@ -74,6 +74,18 @@ export const ENV = {
   geminiApiKey: optional("GEMINI_API_KEY"),
   geminiModel: optional("GEMINI_MODEL", "gemini-3.6-flash"),
 
+  /**
+   * Bunny: video (Stream) y PDFs (Storage + Pull Zone con Token Authentication).
+   * Sin estas claves el aula funciona pero no muestra videos ni descargas.
+   */
+  bunny: {
+    streamLibraryId: optional("BUNNY_STREAM_LIBRARY_ID"),
+    streamApiKey: optional("BUNNY_STREAM_API_KEY"),
+    streamTokenKey: optional("BUNNY_STREAM_TOKEN_KEY"),
+    storageHost: optional("BUNNY_STORAGE_HOST", "Retirolunares.b-cdn.net"),
+    storageTokenKey: optional("BUNNY_STORAGE_TOKEN_KEY"),
+  },
+
   /** Subida de fotos de servicios. Vacío = el form no ofrece cargar imagen. */
   blobReadWriteToken: optional("BLOB_READ_WRITE_TOKEN"),
 } as const;

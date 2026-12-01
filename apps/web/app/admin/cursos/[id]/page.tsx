@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -21,6 +21,7 @@ const EMPTY_LESSON: LessonDraft = {
   videoId: "",
   published: false,
 };
+const EMPTY_FILE = { title: "", description: "", path: "" };
 
 export default function AdminCourseContentPage() {
   const params = useParams<{ id: string }>();
@@ -35,10 +36,13 @@ export default function AdminCourseContentPage() {
     { courseId },
     { enabled: Number.isFinite(courseId) }
   );
+  const { data: bunny } = trpc.admin.courses.bunnyVideos.useQuery(undefined, { staleTime: 60_000 });
   const refresh = () => utils.admin.courses.get.invalidate({ id: courseId });
   const onError = (error: { message: string }) => toast.error(error.message);
 
   const [moduleTitle, setModuleTitle] = useState("");
+  const [student, setStudent] = useState({ name: "", email: "" });
+  const [fileDraft, setFileDraft] = useState(EMPTY_FILE);
   // Qué lección se edita (id) o a qué módulo se agrega una nueva (moduleId).
   const [editing, setEditing] = useState<{ lessonId: number | null; moduleId: number } | null>(
     null
@@ -77,6 +81,37 @@ export default function AdminCourseContentPage() {
     onError,
   });
 
+  const addFile = trpc.admin.courses.files.create.useMutation({
+    onSuccess: () => {
+      toast.success("Documento agregado.");
+      setFileDraft(EMPTY_FILE);
+      void refresh();
+    },
+    onError,
+  });
+  const deleteFile = trpc.admin.courses.files.delete.useMutation({
+    onSuccess: () => void refresh(),
+    onError,
+  });
+
+  const enroll = trpc.admin.courses.enroll.useMutation({
+    onSuccess: ({ created }) => {
+      toast.success(
+        created ? "Alumna inscrita." : "La alumna ya estaba inscrita: se renovó su acceso."
+      );
+      setStudent({ name: "", email: "" });
+      void utils.admin.courses.enrollments.invalidate({ courseId });
+    },
+    onError,
+  });
+  const revoke = trpc.admin.courses.revoke.useMutation({
+    onSuccess: () => {
+      toast.success("Acceso revocado.");
+      void utils.admin.courses.enrollments.invalidate({ courseId });
+    },
+    onError,
+  });
+
   function saveLesson() {
     if (!editing) return;
     if (editing.lessonId) updateLesson.mutate({ id: editing.lessonId, data: draft });
@@ -93,6 +128,7 @@ export default function AdminCourseContentPage() {
   if (!data) return <div className="empty-slots">El curso no existe.</div>;
 
   const savingLesson = createLesson.isPending || updateLesson.isPending;
+  const hint = { fontSize: ".78rem", color: "var(--muted)" } as const;
 
   return (
     <>
@@ -101,9 +137,14 @@ export default function AdminCourseContentPage() {
           <h1>{data.course.title}</h1>
           <p>Módulos y lecciones. Una lección sólo la ven las alumnas cuando está publicada.</p>
         </div>
-        <Link className="ghost-link" href="/admin/cursos">
-          <ArrowLeft size={15} /> Volver a cursos
-        </Link>
+        <div className="row-actions">
+          <Link className="ghost-link" href={`/aula/${data.course.slug}`} target="_blank">
+            <ExternalLink size={15} /> Ver el aula
+          </Link>
+          <Link className="ghost-link" href="/admin/cursos">
+            <ArrowLeft size={15} /> Volver a cursos
+          </Link>
+        </div>
       </div>
 
       {data.modules.map(module => (
@@ -156,7 +197,8 @@ export default function AdminCourseContentPage() {
                   <span>
                     {lesson.title}{" "}
                     <small style={{ color: "var(--muted)" }}>
-                      {lesson.videoId ? "· con video" : "· sólo texto"} ·{" "}
+                      {lesson.videoId ? "· con video" : "· sólo texto"}
+                      {lesson.files.length > 0 ? ` · ${lesson.files.length} doc.` : ""} ·{" "}
                       {lesson.published ? "publicada" : "borrador"}
                     </small>
                   </span>
@@ -172,6 +214,7 @@ export default function AdminCourseContentPage() {
                           videoId: lesson.videoId ?? "",
                           published: lesson.published,
                         });
+                        setFileDraft(EMPTY_FILE);
                         setEditing({ lessonId: lesson.id, moduleId: module.id });
                       }}
                     >
@@ -213,13 +256,28 @@ export default function AdminCourseContentPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor={`lv-${module.id}`}>Video (ID en Bunny Stream)</label>
-                <input
-                  id={`lv-${module.id}`}
-                  value={draft.videoId}
-                  onChange={e => setDraft({ ...draft, videoId: e.target.value })}
-                  placeholder="Opcional. Está en Bunny, al abrir el video."
-                />
+                <label htmlFor={`lv-${module.id}`}>Video</label>
+                {bunny?.configured && bunny.videos.length > 0 ? (
+                  <select
+                    id={`lv-${module.id}`}
+                    value={draft.videoId}
+                    onChange={e => setDraft({ ...draft, videoId: e.target.value })}
+                  >
+                    <option value="">Sin video (lección de texto)</option>
+                    {bunny.videos.map(video => (
+                      <option key={video.id} value={video.id}>
+                        {video.title} · {video.status}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id={`lv-${module.id}`}
+                    value={draft.videoId}
+                    onChange={e => setDraft({ ...draft, videoId: e.target.value })}
+                    placeholder="ID del video en Bunny (no se pudo cargar la lista)"
+                  />
+                )}
               </div>
               <div className="field">
                 <label htmlFor={`lc-${module.id}`}>Texto de la lección</label>
@@ -227,6 +285,7 @@ export default function AdminCourseContentPage() {
                   id={`lc-${module.id}`}
                   value={draft.content}
                   onChange={e => setDraft({ ...draft, content: e.target.value })}
+                  placeholder="Separa los párrafos con una línea en blanco."
                 />
               </div>
               <label
@@ -239,6 +298,83 @@ export default function AdminCourseContentPage() {
                 />
                 Publicada
               </label>
+
+              <div style={{ marginTop: "1rem" }}>
+                <h3 style={{ margin: "0 0 .6rem", fontSize: "1rem" }}>Documentos para descargar</h3>
+                {editing.lessonId ? (
+                  <>
+                    {module.lessons
+                      .find(item => item.id === editing.lessonId)
+                      ?.files.map(file => (
+                        <p
+                          key={file.id}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: ".6rem",
+                            margin: ".3rem 0",
+                          }}
+                        >
+                          <span>
+                            {file.title}{" "}
+                            <small style={{ color: "var(--muted)" }}>{file.path}</small>
+                          </span>
+                          <button
+                            type="button"
+                            className="mini-button"
+                            data-variant="danger"
+                            onClick={() => deleteFile.mutate({ id: file.id })}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </p>
+                      ))}
+                    <div className="field">
+                      <label htmlFor="file-title">Nombre del documento</label>
+                      <input
+                        id="file-title"
+                        value={fileDraft.title}
+                        onChange={e => setFileDraft({ ...fileDraft, title: e.target.value })}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="file-path">Ruta en Bunny Storage</label>
+                      <input
+                        id="file-path"
+                        value={fileDraft.path}
+                        onChange={e => setFileDraft({ ...fileDraft, path: e.target.value })}
+                        placeholder="MANUAL DEL CURSO/Manual profesional.pdf"
+                      />
+                      <p style={{ ...hint, margin: 0 }}>
+                        Tal como aparece en el File Manager de Bunny, respetando mayúsculas.
+                      </p>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="file-desc">Cuándo usarlo (opcional)</label>
+                      <input
+                        id="file-desc"
+                        value={fileDraft.description}
+                        onChange={e => setFileDraft({ ...fileDraft, description: e.target.value })}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="mini-button"
+                      disabled={
+                        addFile.isPending ||
+                        fileDraft.title.trim().length < 2 ||
+                        fileDraft.path.trim().length < 3
+                      }
+                      onClick={() => addFile.mutate({ lessonId: editing.lessonId!, ...fileDraft })}
+                    >
+                      <Plus size={13} /> Agregar documento
+                    </button>
+                  </>
+                ) : (
+                  <p style={hint}>Guarda la lección primero para poder adjuntarle documentos.</p>
+                )}
+              </div>
+
               <div className="form-actions">
                 <button
                   type="button"
@@ -290,19 +426,81 @@ export default function AdminCourseContentPage() {
       </section>
 
       <section className="admin-card">
+        <h2>Inscribir a una alumna</h2>
+        <p style={{ ...hint, marginTop: 0 }}>
+          Sirve para regalos, pagos por transferencia y para probar el ingreso con tu propio correo.
+          Queda con el acceso que configuraste en el curso. Después entra desde /aula con ese
+          correo, en una ventana privada para verlo como alumna.
+        </p>
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="al-name">Nombre</label>
+            <input
+              id="al-name"
+              value={student.name}
+              onChange={e => setStudent({ ...student, name: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="al-email">Correo</label>
+            <input
+              id="al-email"
+              type="email"
+              value={student.email}
+              onChange={e => setStudent({ ...student, email: e.target.value })}
+            />
+          </div>
+        </div>
+        <button
+          type="button"
+          className="primary-link"
+          disabled={
+            enroll.isPending || student.name.trim().length < 2 || !student.email.includes("@")
+          }
+          onClick={() => enroll.mutate({ courseId, ...student })}
+        >
+          {enroll.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}{" "}
+          Inscribir
+        </button>
+      </section>
+
+      <section className="admin-card">
         <h2>Alumnas inscritas</h2>
         {enrolled && enrolled.length > 0 ? (
-          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: ".4rem" }}>
+          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: ".5rem" }}>
             {enrolled.map(row => (
-              <li key={row.id}>
-                {row.customerName}{" "}
-                <small style={{ color: "var(--muted)" }}>{row.customerEmail}</small>{" "}
-                <small style={{ color: "var(--muted)" }}>
-                  · {row.status === "active" ? "activa" : "revocada"} ·{" "}
-                  {row.expiresAt
-                    ? `vence ${new Date(row.expiresAt).toLocaleDateString("es-CL")}`
-                    : "de por vida"}
-                </small>
+              <li
+                key={row.id}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: ".6rem",
+                  alignItems: "center",
+                }}
+              >
+                <span>
+                  {row.customerName}{" "}
+                  <small style={{ color: "var(--muted)" }}>{row.customerEmail}</small>{" "}
+                  <small style={{ color: "var(--muted)" }}>
+                    · {row.status === "active" ? "activa" : "revocada"} ·{" "}
+                    {row.expiresAt
+                      ? `vence ${new Date(row.expiresAt).toLocaleDateString("es-CL")}`
+                      : "de por vida"}
+                  </small>
+                </span>
+                {row.status === "active" ? (
+                  <button
+                    type="button"
+                    className="mini-button"
+                    data-variant="danger"
+                    onClick={() => {
+                      if (confirm(`¿Quitar el acceso de ${row.customerName}?`))
+                        revoke.mutate({ id: row.id });
+                    }}
+                  >
+                    Revocar
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
