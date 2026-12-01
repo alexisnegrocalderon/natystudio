@@ -45,8 +45,8 @@ export const catalogRouter = router({
         priceClp: courses.priceClp,
         accessMonths: courses.accessMonths,
         imageUrl: courses.imageUrl,
-        moduleCount: sql<number>`(select count(*)::int from course_modules m where m.course_id = ${courses.id})`,
-        lessonCount: sql<number>`(select count(*)::int from course_lessons l join course_modules m on m.id = l.module_id where m.course_id = ${courses.id} and l.published)`,
+        moduleCount: sql<number>`(select count(*)::int from course_modules m where m.course_id = "courses"."id")`,
+        lessonCount: sql<number>`(select count(*)::int from course_lessons l join course_modules m on m.id = l.module_id where m.course_id = "courses"."id" and l.published)`,
       })
       .from(courses)
       .where(eq(courses.active, true))
