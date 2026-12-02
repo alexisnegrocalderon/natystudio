@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   doublePrecision,
   index,
   integer,
@@ -355,9 +357,10 @@ export const saleEvents = pgTable(
   "sale_events",
   {
     id: serial("id").primaryKey(),
-    paymentId: integer("payment_id")
-      .notNull()
-      .references(() => payments.id, { onDelete: "cascade" }),
+    /** Venta de una reserva. Exactamente uno de `paymentId` y `coursePaymentId` está lleno. */
+    paymentId: integer("payment_id").references(() => payments.id, { onDelete: "cascade" }),
+    /** Venta de un curso. */
+    coursePaymentId: integer("course_payment_id").references(() => coursePayments.id, { onDelete: "cascade" }),
     /** "paid" o "refunded": coincide con el `status` del contrato de eventos. */
     kind: varchar("kind", { length: 20 }).notNull(),
     payload: text("payload").notNull(),
@@ -369,7 +372,12 @@ export const saleEvents = pgTable(
   },
   table => [
     uniqueIndex("sale_events_payment_kind_key").on(table.paymentId, table.kind),
+    uniqueIndex("sale_events_course_payment_kind_key").on(table.coursePaymentId, table.kind),
     index("sale_events_pending_idx").on(table.sentAt, table.nextAttemptAt),
+    check(
+      "sale_events_one_source",
+      sql`(${table.paymentId} IS NOT NULL) <> (${table.coursePaymentId} IS NOT NULL)`,
+    ),
   ],
 );
 

@@ -26,6 +26,18 @@ describe("buildSaleEvent", () => {
   });
 });
 
+describe("ventas de cursos", () => {
+  const now = new Date("2026-12-02T15:00:00.000Z");
+
+  it("llevan un id propio para no chocar con el pago de una reserva del mismo número", () => {
+    const course = buildSaleEvent({ id: 42, amountClp: 104_300, feeClp: 4_300, saleIdPrefix: "curso" }, "paid", now, now);
+    const booking = buildSaleEvent({ id: 42, amountClp: 104_300, feeClp: 4_300 }, "paid", now, now);
+    expect(course.externalSaleId).toBe("curso-42");
+    expect(booking.externalSaleId).toBe("pay-42");
+    expect(course.commissionBase).toBe("100000.00");
+  });
+});
+
 describe("firma", () => {
   it("es sha256=<hex> y cambia con el cuerpo o el secreto", () => {
     const a = signSaleBody("s1", '{"a":1}');

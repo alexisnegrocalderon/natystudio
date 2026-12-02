@@ -23,6 +23,8 @@ import {
   appointments,
   appointmentServices,
   businessHours,
+  coursePayments,
+  courses,
   customers,
   dateOverrides,
   emailJobs,
@@ -574,44 +576,89 @@ const financeRouter = router({
     const monthBucket = sql<string>`to_char(date_trunc('month', ${payments.createdAt} AT TIME ZONE 'America/Santiago'), 'YYYY-MM')`;
     const paidInRange = and(eq(payments.status, "approved"), gte(payments.createdAt, from), lte(payments.createdAt, to));
 
-    const [incomeByMonth, incomeByService, incomeByLocation, appointmentsByStatus, expenseTotalRow] =
-      await Promise.all([
-        db
-          .select({ month: monthBucket, total: incomeSum })
-          .from(payments)
-          .where(paidInRange)
-          .groupBy(monthBucket)
-          .orderBy(monthBucket),
+    // Los cursos se cobran en su propia tabla: se suman a los mismos totales para que "Ventas" muestre todo lo que entró.
+    const courseIncomeSum = sql<number>`coalesce(sum(${coursePayments.amountClp} - ${coursePayments.feeClp}), 0)::int`;
+    const courseMonthBucket = sql<string>`to_char(date_trunc('month', ${coursePayments.createdAt} AT TIME ZONE 'America/Santiago'), 'YYYY-MM')`;
+    const coursePaidInRange = and(
+      eq(coursePayments.status, "approved"),
+      gte(coursePayments.createdAt, from),
+      lte(coursePayments.createdAt, to),
+    );
 
-        db
-          .select({ name: services.name, total: incomeSum })
-          .from(payments)
-          .innerJoin(appointments, eq(payments.appointmentId, appointments.id))
-          .innerJoin(services, eq(appointments.serviceId, services.id))
-          .where(paidInRange)
-          .groupBy(services.name)
-          .orderBy(desc(incomeSum)),
+    const [
+      bookingIncomeByMonth,
+      courseIncomeByMonth,
+      bookingIncomeByService,
+      courseIncomeByCourse,
+      incomeByBookingLocation,
+      appointmentsByStatus,
+      expenseTotalRow,
+    ] = await Promise.all([
+      db
+        .select({ month: monthBucket, total: incomeSum })
+        .from(payments)
+        .where(paidInRange)
+        .groupBy(monthBucket)
+        .orderBy(monthBucket),
 
-        db
-          .select({ name: locations.name, total: incomeSum })
-          .from(payments)
-          .innerJoin(appointments, eq(payments.appointmentId, appointments.id))
-          .innerJoin(locations, eq(appointments.locationId, locations.id))
-          .where(paidInRange)
-          .groupBy(locations.name)
-          .orderBy(desc(incomeSum)),
+      db
+        .select({ month: courseMonthBucket, total: courseIncomeSum })
+        .from(coursePayments)
+        .where(coursePaidInRange)
+        .groupBy(courseMonthBucket),
 
-        db
-          .select({ status: appointments.status, total: count() })
-          .from(appointments)
-          .where(and(gte(appointments.startsAt, from), lte(appointments.startsAt, to)))
-          .groupBy(appointments.status),
+      db
+        .select({ name: services.name, total: incomeSum })
+        .from(payments)
+        .innerJoin(appointments, eq(payments.appointmentId, appointments.id))
+        .innerJoin(services, eq(appointments.serviceId, services.id))
+        .where(paidInRange)
+        .groupBy(services.name)
+        .orderBy(desc(incomeSum)),
 
-        db
-          .select({ total: sql<number>`coalesce(sum(${expenses.amountClp}), 0)::int` })
-          .from(expenses)
-          .where(and(gte(expenses.incurredAt, from), lte(expenses.incurredAt, to))),
-      ]);
+      db
+        .select({ name: courses.title, total: courseIncomeSum })
+        .from(coursePayments)
+        .innerJoin(courses, eq(coursePayments.courseId, courses.id))
+        .where(coursePaidInRange)
+        .groupBy(courses.title),
+
+      db
+        .select({ name: locations.name, total: incomeSum })
+        .from(payments)
+        .innerJoin(appointments, eq(payments.appointmentId, appointments.id))
+        .innerJoin(locations, eq(appointments.locationId, locations.id))
+        .where(paidInRange)
+        .groupBy(locations.name)
+        .orderBy(desc(incomeSum)),
+
+      db
+        .select({ status: appointments.status, total: count() })
+        .from(appointments)
+        .where(and(gte(appointments.startsAt, from), lte(appointments.startsAt, to)))
+        .groupBy(appointments.status),
+
+      db
+        .select({ total: sql<number>`coalesce(sum(${expenses.amountClp}), 0)::int` })
+        .from(expenses)
+        .where(and(gte(expenses.incurredAt, from), lte(expenses.incurredAt, to))),
+    ]);
+
+    const incomeByMonthMap = new Map<string, number>();
+    for (const row of [...bookingIncomeByMonth, ...courseIncomeByMonth]) {
+      incomeByMonthMap.set(row.month, (incomeByMonthMap.get(row.month) ?? 0) + row.total);
+    }
+    const incomeByMonth = [...incomeByMonthMap.entries()]
+      .map(([month, total]) => ({ month, total }))
+      .sort((a, b) => a.month.localeCompare(b.month));
+
+    const incomeByService = [...bookingIncomeByService, ...courseIncomeByCourse].sort((a, b) => b.total - a.total);
+
+    const courseTotal = courseIncomeByCourse.reduce((sum, row) => sum + row.total, 0);
+    const incomeByLocation = (courseTotal > 0
+      ? [...incomeByBookingLocation, { name: "Cursos online", total: courseTotal }]
+      : incomeByBookingLocation
+    ).sort((a, b) => b.total - a.total);
 
     const incomeTotal = incomeByMonth.reduce((sum, row) => sum + row.total, 0);
     const expenseTotal = expenseTotalRow[0]?.total ?? 0;
@@ -631,29 +678,67 @@ const financeRouter = router({
    * Compras: cada pago aprobado en el rango, con los datos de contacto de quien pagó para escribirle directo.
    * `netClp` es la parte de Naty (lo cobrado menos las comisiones), la misma que suma el dashboard.
    */
-  listPurchases: adminProcedure.input(financeSummaryQuerySchema).query(({ input }) =>
-    db
-      .select({
-        id: payments.id,
-        paidAt: payments.createdAt,
-        kind: payments.kind,
-        chargedClp: payments.amountClp,
-        netClp: sql<number>`(${payments.amountClp} - ${payments.feeClp})::int`,
-        appointmentStatus: appointments.status,
-        startsAt: appointments.startsAt,
-        customerName: customers.name,
-        customerEmail: customers.email,
-        customerPhone: customers.phone,
-        serviceName: services.name,
-      })
-      .from(payments)
-      .innerJoin(appointments, eq(payments.appointmentId, appointments.id))
-      .innerJoin(customers, eq(appointments.customerId, customers.id))
-      .innerJoin(services, eq(appointments.serviceId, services.id))
-      .where(and(eq(payments.status, "approved"), gte(payments.createdAt, new Date(input.from)), lte(payments.createdAt, new Date(input.to))))
-      .orderBy(desc(payments.createdAt))
-      .limit(200),
-  ),
+  listPurchases: adminProcedure.input(financeSummaryQuerySchema).query(async ({ input }) => {
+    const from = new Date(input.from);
+    const to = new Date(input.to);
+
+    const [bookingRows, courseRows] = await Promise.all([
+      db
+        .select({
+          id: payments.id,
+          paidAt: payments.createdAt,
+          kind: payments.kind,
+          chargedClp: payments.amountClp,
+          netClp: sql<number>`(${payments.amountClp} - ${payments.feeClp})::int`,
+          appointmentStatus: appointments.status,
+          startsAt: appointments.startsAt,
+          customerName: customers.name,
+          customerEmail: customers.email,
+          customerPhone: customers.phone,
+          serviceName: services.name,
+        })
+        .from(payments)
+        .innerJoin(appointments, eq(payments.appointmentId, appointments.id))
+        .innerJoin(customers, eq(appointments.customerId, customers.id))
+        .innerJoin(services, eq(appointments.serviceId, services.id))
+        .where(and(eq(payments.status, "approved"), gte(payments.createdAt, from), lte(payments.createdAt, to)))
+        .orderBy(desc(payments.createdAt))
+        .limit(200),
+
+      db
+        .select({
+          id: coursePayments.id,
+          paidAt: coursePayments.createdAt,
+          chargedClp: coursePayments.amountClp,
+          netClp: sql<number>`(${coursePayments.amountClp} - ${coursePayments.feeClp})::int`,
+          customerName: customers.name,
+          customerEmail: customers.email,
+          customerPhone: customers.phone,
+          serviceName: courses.title,
+        })
+        .from(coursePayments)
+        .innerJoin(customers, eq(coursePayments.customerId, customers.id))
+        .innerJoin(courses, eq(coursePayments.courseId, courses.id))
+        .where(and(eq(coursePayments.status, "approved"), gte(coursePayments.createdAt, from), lte(coursePayments.createdAt, to)))
+        .orderBy(desc(coursePayments.createdAt))
+        .limit(200),
+    ]);
+
+    // Una sola lista: las reservas traen su cita; los cursos no tienen cita, así que esos campos van vacíos.
+    return [
+      ...bookingRows.map(row => ({ ...row, source: "reserva" as const, key: `reserva-${row.id}` })),
+      ...courseRows.map(row => ({
+        ...row,
+        kind: "course" as const,
+        appointmentStatus: null,
+        startsAt: null,
+        source: "curso" as const,
+        key: `curso-${row.id}`,
+      })),
+    ]
+      .sort((a, b) => b.paidAt.getTime() - a.paidAt.getTime())
+      .slice(0, 200);
+  }),
 
   listExpenses: adminProcedure.input(financeSummaryQuerySchema).query(({ input }) =>
     db
@@ -745,6 +830,12 @@ export const adminRouter = router({
     const sumSince = (since: Date) =>
       sql<number>`coalesce(sum(${net}) filter (where ${payments.createdAt} >= ${since}), 0)::int`;
     const countSince = (since: Date) => sql<number>`(count(*) filter (where ${payments.createdAt} >= ${since}))::int`;
+    // Lo mismo para los cursos: se suman a "Cobrado" para que el Inicio refleje todo lo que entró.
+    const courseNet = sql<number>`(${coursePayments.amountClp} - ${coursePayments.feeClp})`;
+    const courseSumSince = (since: Date) =>
+      sql<number>`coalesce(sum(${courseNet}) filter (where ${coursePayments.createdAt} >= ${since}), 0)::int`;
+    const courseCountSince = (since: Date) =>
+      sql<number>`(count(*) filter (where ${coursePayments.createdAt} >= ${since}))::int`;
 
     /** Citas con lo que hace falta para contactar a la clienta y abrir el editor desde el inicio. */
     const appointmentCards = (where: ReturnType<typeof and>, limit: number) =>
@@ -768,7 +859,18 @@ export const adminRouter = router({
         .orderBy(asc(appointments.startsAt))
         .limit(limit);
 
-    const [upcomingRows, todayRows, pendingRows, pendingApproval, salesRow, recentPurchases, openLeads, failedEmails] =
+    const [
+      upcomingRows,
+      todayRows,
+      pendingRows,
+      pendingApproval,
+      salesRow,
+      courseSalesRow,
+      recentBookingPurchases,
+      recentCoursePurchases,
+      openLeads,
+      failedEmails,
+    ] =
       await Promise.all([
         appointmentCards(
           and(
@@ -804,6 +906,23 @@ export const adminRouter = router({
 
         db
           .select({
+            today: courseSumSince(periods.today),
+            todayCount: courseCountSince(periods.today),
+            week: courseSumSince(periods.week),
+            weekCount: courseCountSince(periods.week),
+            month: courseSumSince(periods.month),
+            monthCount: courseCountSince(periods.month),
+          })
+          .from(coursePayments)
+          .where(
+            and(
+              eq(coursePayments.status, "approved"),
+              gte(coursePayments.createdAt, periods.month < periods.week ? periods.month : periods.week),
+            ),
+          ),
+
+        db
+          .select({
             id: payments.id,
             paidAt: payments.createdAt,
             netClp: sql<number>`(${payments.amountClp} - ${payments.feeClp})::int`,
@@ -818,6 +937,23 @@ export const adminRouter = router({
           .innerJoin(services, eq(appointments.serviceId, services.id))
           .where(eq(payments.status, "approved"))
           .orderBy(desc(payments.createdAt))
+          .limit(5),
+
+        db
+          .select({
+            id: coursePayments.id,
+            paidAt: coursePayments.createdAt,
+            netClp: sql<number>`(${coursePayments.amountClp} - ${coursePayments.feeClp})::int`,
+            customerName: customers.name,
+            customerEmail: customers.email,
+            customerPhone: customers.phone,
+            serviceName: courses.title,
+          })
+          .from(coursePayments)
+          .innerJoin(customers, eq(coursePayments.customerId, customers.id))
+          .innerJoin(courses, eq(coursePayments.courseId, courses.id))
+          .where(eq(coursePayments.status, "approved"))
+          .orderBy(desc(coursePayments.createdAt))
           .limit(5),
 
         db.select({ total: count() }).from(leads).where(isNull(leads.convertedAt)),
@@ -843,14 +979,21 @@ export const adminRouter = router({
       rows.map(row => ({ ...row, serviceName: (namesByAppointmentId.get(row.id) ?? []).join(" + ") }));
 
     const sales = salesRow[0];
+    const courseSales = courseSalesRow[0];
+    const recentPurchases = [
+      ...recentBookingPurchases.map(row => ({ ...row, source: "reserva" as const, key: `reserva-${row.id}` })),
+      ...recentCoursePurchases.map(row => ({ ...row, source: "curso" as const, key: `curso-${row.id}` })),
+    ]
+      .sort((a, b) => b.paidAt.getTime() - a.paidAt.getTime())
+      .slice(0, 5);
     return {
       sales: {
-        todayClp: sales?.today ?? 0,
-        todayCount: sales?.todayCount ?? 0,
-        weekClp: sales?.week ?? 0,
-        weekCount: sales?.weekCount ?? 0,
-        monthClp: sales?.month ?? 0,
-        monthCount: sales?.monthCount ?? 0,
+        todayClp: (sales?.today ?? 0) + (courseSales?.today ?? 0),
+        todayCount: (sales?.todayCount ?? 0) + (courseSales?.todayCount ?? 0),
+        weekClp: (sales?.week ?? 0) + (courseSales?.week ?? 0),
+        weekCount: (sales?.weekCount ?? 0) + (courseSales?.weekCount ?? 0),
+        monthClp: (sales?.month ?? 0) + (courseSales?.month ?? 0),
+        monthCount: (sales?.monthCount ?? 0) + (courseSales?.monthCount ?? 0),
       },
       today: withServices(todayRows),
       pendingApproval: withServices(pendingRows),

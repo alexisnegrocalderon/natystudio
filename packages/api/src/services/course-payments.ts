@@ -13,6 +13,7 @@ import {
   type MpPayment,
 } from "./mercadopago";
 import { getSellerAccessToken } from "./mercadopago-connection";
+import { reportCourseSale } from "./sales-sync";
 import { sendStudentLoginLink } from "./student-auth";
 
 /** Intentos de pago de un mismo curso por una misma persona antes de pedirle que escriba. */
@@ -123,6 +124,12 @@ export async function applyCoursePaymentResult(args: {
         error
       );
     }
+  }
+
+  // Se informa al panel sólo cuando el estado realmente cambió: el webhook y la respuesta en línea suelen llegar
+  // a la vez y la segunda no debe duplicar nada (la cola además es única por pago y tipo).
+  if (result.changed && (result.paymentStatus === "approved" || result.paymentStatus === "refunded")) {
+    await reportCourseSale(args.paymentRowId, result.paymentStatus === "approved" ? "paid" : "refunded");
   }
 
   return { paymentStatus: result.paymentStatus, changed: result.changed };

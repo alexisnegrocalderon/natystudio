@@ -110,7 +110,7 @@ export default function AdminDashboardPage() {
       {data.recentPurchases.length > 0 ? (
         <div className="admin-list">
           {data.recentPurchases.map(purchase => (
-            <article key={purchase.id} className="admin-item">
+            <article key={purchase.key} className="admin-item">
               <div className="admin-item-top">
                 <div style={{ minWidth: 0 }}>
                   <div className="admin-item-title">{purchase.customerName}</div>
@@ -126,7 +126,7 @@ export default function AdminDashboardPage() {
                   phone={purchase.customerPhone}
                   email={purchase.customerEmail}
                   withEmail
-                  message={`Hola ${purchase.customerName.split(" ")[0]}, te escribo de Natalia Rodríguez Studio por tu reserva de ${purchase.serviceName}.`}
+                  message={`Hola ${purchase.customerName.split(" ")[0]}, te escribo de Natalia Rodríguez Studio por ${purchase.source === "curso" ? "el curso" : "tu reserva de"} ${purchase.serviceName}.`}
                 />
               </div>
             </article>
