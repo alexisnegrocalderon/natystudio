@@ -13,6 +13,7 @@ import {
   courseLessonFiles,
   courseLessons,
   courseModules,
+  coursePayments,
   courses,
   customers,
   enrollments,
@@ -287,6 +288,25 @@ export const adminCoursesRouter = router({
     await revokeEnrollment(input.id);
     return { ok: true as const };
   }),
+
+  /** Compras de un curso con su estado, para ver si algún pago quedó pendiente o fue devuelto. */
+  purchases: adminProcedure.input(z.object({ courseId: z.number().int().positive() })).query(({ input }) =>
+    db
+      .select({
+        id: coursePayments.id,
+        status: coursePayments.status,
+        amountClp: coursePayments.amountClp,
+        feeClp: coursePayments.feeClp,
+        createdAt: coursePayments.createdAt,
+        customerName: customers.name,
+        customerEmail: customers.email,
+      })
+      .from(coursePayments)
+      .innerJoin(customers, eq(coursePayments.customerId, customers.id))
+      .where(eq(coursePayments.courseId, input.courseId))
+      .orderBy(desc(coursePayments.createdAt))
+      .limit(100),
+  ),
 
   /** Videos de la biblioteca de Bunny, para elegir el de cada lección. */
   bunnyVideos: adminProcedure.query(async () => {

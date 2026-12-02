@@ -56,6 +56,22 @@ export const processPaymentSchema = z.object({
 });
 export type ProcessPaymentInput = z.infer<typeof processPaymentSchema>;
 
+/** Compra de un curso: los datos de la alumna y lo que entrega el Payment Brick. El precio nunca viaja desde el navegador. */
+export const coursePurchaseSchema = z.object({
+  courseId: z.number().int().positive(),
+  customer: z.object({
+    name: z.string().trim().min(2, "Necesitamos tu nombre").max(120),
+    email: z.email("Revisa tu correo electrónico").trim().toLowerCase().max(320),
+    phone: phoneSchema.optional(),
+  }),
+  formData: processPaymentSchema.shape.formData,
+});
+export type CoursePurchaseInput = z.infer<typeof coursePurchaseSchema>;
+
+export const coursePurchaseStatusSchema = z.object({
+  publicId: z.string().trim().min(10).max(32),
+});
+
 export const leadCaptureSchema = z.object({
   email: z.email().trim().toLowerCase().max(320),
   phone: phoneSchema.optional(),

@@ -6,6 +6,7 @@ import { authRouter } from "./auth";
 import { availabilityRouter, bookingRouter, leadRouter } from "./booking";
 import { catalogRouter } from "./catalog";
 import { contentRouter } from "./content";
+import { courseRouter } from "./course";
 import { paymentRouter } from "./payment";
 
 export const appRouter = router({
@@ -29,6 +30,7 @@ export const appRouter = router({
   availability: availabilityRouter,
   booking: bookingRouter,
   payment: paymentRouter,
+  course: courseRouter,
   lead: leadRouter,
   content: contentRouter,
   auth: authRouter,

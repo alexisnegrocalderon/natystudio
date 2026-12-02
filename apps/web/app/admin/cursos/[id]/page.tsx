@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { formatClp } from "@naty/shared";
 import { trpc } from "@/lib/trpc";
 
 type LessonDraft = {
@@ -21,6 +22,13 @@ const EMPTY_LESSON: LessonDraft = {
   videoId: "",
   published: false,
 };
+const PAYMENT_STATUS_LABEL: Record<string, string> = {
+  pending: "pendiente",
+  approved: "pagada",
+  rejected: "rechazada",
+  cancelled: "cancelada",
+  refunded: "devuelta (acceso revocado)",
+};
 const EMPTY_FILE = { title: "", description: "", path: "" };
 
 export default function AdminCourseContentPage() {
@@ -33,6 +41,10 @@ export default function AdminCourseContentPage() {
     { enabled: Number.isFinite(courseId) }
   );
   const { data: enrolled } = trpc.admin.courses.enrollments.useQuery(
+    { courseId },
+    { enabled: Number.isFinite(courseId) }
+  );
+  const { data: purchases } = trpc.admin.courses.purchases.useQuery(
     { courseId },
     { enabled: Number.isFinite(courseId) }
   );
@@ -462,6 +474,30 @@ export default function AdminCourseContentPage() {
           {enroll.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}{" "}
           Inscribir
         </button>
+      </section>
+
+      <section className="admin-card">
+        <h2>Compras en línea</h2>
+        {purchases && purchases.length > 0 ? (
+          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: ".5rem" }}>
+            {purchases.map(purchase => (
+              <li key={purchase.id}>
+                {purchase.customerName}{" "}
+                <small style={{ color: "var(--muted)" }}>{purchase.customerEmail}</small>{" "}
+                <small style={{ color: "var(--muted)" }}>
+                  · {new Date(purchase.createdAt).toLocaleString("es-CL")} ·{" "}
+                  {formatClp(purchase.amountClp)} (a ti te llegan{" "}
+                  {formatClp(purchase.amountClp - purchase.feeClp)}) ·{" "}
+                  {PAYMENT_STATUS_LABEL[purchase.status] ?? purchase.status}
+                </small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p style={{ color: "var(--muted)", fontSize: ".85rem" }}>
+            Todavía no hay compras en línea.
+          </p>
+        )}
       </section>
 
       <section className="admin-card">

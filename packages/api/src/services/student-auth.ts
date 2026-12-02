@@ -50,6 +50,17 @@ export async function requestStudentLogin(rawEmail: string): Promise<void> {
     );
   if ((recent?.total ?? 0) >= MAX_LINKS_PER_WINDOW) return;
 
+  await sendStudentLoginLink(customer);
+}
+
+/**
+ * Crea un enlace de ingreso de un solo uso y lo manda por correo. La compra lo usa para entregar
+ * el acceso; el ingreso normal lo usa después de comprobar que la alumna tiene un curso vigente.
+ */
+export async function sendStudentLoginLink(
+  customer: Pick<Customer, "id" | "email" | "name">,
+  options: { subject?: string; intro?: string } = {}
+): Promise<void> {
   const token = generateToken(32);
   await db.insert(studentLoginLinks).values({
     customerId: customer.id,
@@ -57,10 +68,11 @@ export async function requestStudentLogin(rawEmail: string): Promise<void> {
     expiresAt: new Date(Date.now() + LOGIN_LINK_TTL_MS),
   });
 
+  const firstName = customer.name.split(" ")[0];
   await enqueueManualMessage(
     customer.email,
-    "Tu enlace para entrar al aula",
-    `Hola ${customer.name.split(" ")[0]},\n\nUsa este botón para entrar al aula. El enlace sirve una sola vez y vence en 20 minutos.\n\nSi no lo pediste tú, puedes ignorar este correo.`,
+    options.subject ?? "Tu enlace para entrar al aula",
+    `Hola ${firstName},\n\n${options.intro ?? "Usa este botón para entrar al aula."} El enlace sirve una sola vez y vence en 20 minutos; si caduca, pide otro en ${ENV.siteUrl}/aula con este mismo correo.\n\nSi no lo pediste tú, puedes ignorar este correo.`,
     { label: "Entrar al aula", url: `${ENV.siteUrl}/aula/entrar?token=${token}` }
   );
   await flushEmailsSoon();

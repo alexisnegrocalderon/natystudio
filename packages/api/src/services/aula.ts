@@ -10,6 +10,8 @@ import {
   lessonProgress,
   users,
   type Course,
+  type Customer,
+  type Db,
   type CourseLesson,
   type CourseLessonFile,
   type Enrollment,
@@ -234,56 +236,86 @@ export async function setLessonCompleted(
     });
 }
 
+/** Cualquier conexión que sepa leer y escribir: la base misma o una transacción abierta. */
+export type DbExecutor = Pick<Db, "select" | "insert" | "update">;
+
+/** La clienta con ese correo, o una nueva si no existe. El correo manda: no se pisa su nombre. */
+export async function findOrCreateCustomer(
+  executor: DbExecutor,
+  args: { email: string; name: string; phone?: string }
+): Promise<Customer> {
+  const email = args.email.trim().toLowerCase();
+  const [existing] = await executor
+    .select()
+    .from(customers)
+    .where(eq(customers.email, email))
+    .limit(1);
+  if (existing) return existing;
+
+  const [created] = await executor
+    .insert(customers)
+    .values({ email, name: args.name.trim(), phone: args.phone?.trim() ?? "" })
+    .returning();
+  return created;
+}
+
 /**
- * Inscribe a una alumna (el pago aprobado y el panel usan esta misma función).
- * Si ya estaba inscrita, renueva el acceso desde hoy en vez de duplicar la fila.
+ * Da (o renueva) el acceso de una clienta a un curso, con la vigencia que el curso tenga hoy.
+ * Si ya estaba inscrita no duplica la fila: vuelve a activarla y cuenta el plazo desde ahora.
  */
+export async function grantEnrollment(
+  executor: DbExecutor,
+  course: Pick<Course, "id" | "accessMonths">,
+  customerId: number
+): Promise<{ enrollment: Enrollment; created: boolean }> {
+  const startsAt = new Date();
+  const expiresAt = computeAccessExpiry(startsAt, course.accessMonths);
+
+  const [existing] = await executor
+    .select()
+    .from(enrollments)
+    .where(and(eq(enrollments.courseId, course.id), eq(enrollments.customerId, customerId)))
+    .limit(1);
+  if (existing) {
+    const [renewed] = await executor
+      .update(enrollments)
+      .set({ status: "active", startsAt, expiresAt })
+      .where(eq(enrollments.id, existing.id))
+      .returning();
+    return { enrollment: renewed, created: false };
+  }
+
+  const [created] = await executor
+    .insert(enrollments)
+    .values({ courseId: course.id, customerId, startsAt, expiresAt })
+    .returning();
+  return { enrollment: created, created: true };
+}
+
+/** Inscripción manual desde el panel (regalos, transferencias, pruebas). El pago con tarjeta usa las piezas de arriba. */
 export async function enrollCustomer(args: {
   courseId: number;
   email: string;
   name: string;
   phone?: string;
 }): Promise<{ enrollment: Enrollment; created: boolean }> {
-  const email = args.email.trim().toLowerCase();
   const [course] = await db.select().from(courses).where(eq(courses.id, args.courseId)).limit(1);
   if (!course) throw new Error("El curso no existe.");
 
-  const startsAt = new Date();
-  const expiresAt = computeAccessExpiry(startsAt, course.accessMonths);
-
   return db.transaction(async tx => {
-    let [customer] = await tx.select().from(customers).where(eq(customers.email, email)).limit(1);
-    if (!customer) {
-      [customer] = await tx
-        .insert(customers)
-        .values({ email, name: args.name.trim(), phone: args.phone?.trim() ?? "" })
-        .returning();
-    }
-
-    const [existing] = await tx
-      .select()
-      .from(enrollments)
-      .where(and(eq(enrollments.courseId, course.id), eq(enrollments.customerId, customer.id)))
-      .limit(1);
-    if (existing) {
-      const [renewed] = await tx
-        .update(enrollments)
-        .set({ status: "active", startsAt, expiresAt })
-        .where(eq(enrollments.id, existing.id))
-        .returning();
-      return { enrollment: renewed, created: false };
-    }
-
-    const [created] = await tx
-      .insert(enrollments)
-      .values({ courseId: course.id, customerId: customer.id, startsAt, expiresAt })
-      .returning();
-    return { enrollment: created, created: true };
+    const customer = await findOrCreateCustomer(tx, args);
+    return grantEnrollment(tx, course, customer.id);
   });
 }
 
-export async function revokeEnrollment(enrollmentId: number): Promise<void> {
-  await db.update(enrollments).set({ status: "revoked" }).where(eq(enrollments.id, enrollmentId));
+export async function revokeEnrollment(
+  enrollmentId: number,
+  executor: DbExecutor = db
+): Promise<void> {
+  await executor
+    .update(enrollments)
+    .set({ status: "revoked" })
+    .where(eq(enrollments.id, enrollmentId));
 }
 
 /** Cursos publicados, para la página pública. */

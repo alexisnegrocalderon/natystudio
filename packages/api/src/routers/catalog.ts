@@ -71,7 +71,15 @@ export const catalogRouter = router({
     .input(z.object({ slug: z.string() }))
     .query(async ({ input }) => {
       const [course] = await db
-        .select({ id: courses.id, slug: courses.slug, title: courses.title })
+        .select({
+          id: courses.id,
+          slug: courses.slug,
+          title: courses.title,
+          shortDescription: courses.shortDescription,
+          longDescription: courses.longDescription,
+          priceClp: courses.priceClp,
+          accessMonths: courses.accessMonths,
+        })
         .from(courses)
         .where(and(eq(courses.slug, input.slug), eq(courses.active, true)))
         .limit(1);
