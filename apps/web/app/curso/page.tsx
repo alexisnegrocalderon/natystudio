@@ -1,6 +1,7 @@
 import { ArrowUpRight, GraduationCap, Users } from "lucide-react";
+import Link from "next/link";
+import { formatClp } from "@naty/shared";
 import { JsonLd } from "@/components/JsonLd";
-import { ServiceCard } from "@/components/ServiceCard";
 import { coursePageContent } from "@/content/natyContent";
 import { api, safeQuery } from "@/lib/api-server";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
@@ -17,13 +18,16 @@ export const metadata = buildMetadata({
 });
 
 export default async function CoursePage() {
-  // Los cursos se administran como servicios con kind="course", así que cuando
-  // Naty publique el programa aparecerá aquí sin tocar el código.
-  const courses = await safeQuery(
-    () => api.catalog.listServices({ kind: "course" }),
-    [],
-    "catalog.listServices (curso)",
-  );
+  // Los cursos los publica Naty desde el panel (Cursos): cuando marca uno como
+  // publicado aparece aquí sin tocar el código.
+  const courses = await safeQuery(() => api.catalog.listCourses(), [], "catalog.listCourses");
+  const syllabus = courses[0]
+    ? await safeQuery(
+        () => api.catalog.getCourseSyllabus({ slug: courses[0].slug }),
+        null,
+        "catalog.getCourseSyllabus"
+      )
+    : null;
 
   return (
     <>
@@ -39,8 +43,16 @@ export default async function CoursePage() {
           <p className="eyebrow">
             <GraduationCap size={16} aria-hidden="true" /> {coursePageContent.eyebrow}
           </p>
-          <h1 style={{ maxWidth: "700px", fontSize: "clamp(2.6rem, 5vw, 4.8rem)", lineHeight: 0.94, margin: "0 0 1.3rem" }}>
-            {coursePageContent.title} <em style={{ color: "#613044", fontStyle: "normal" }}>{coursePageContent.accent}</em>
+          <h1
+            style={{
+              maxWidth: "700px",
+              fontSize: "clamp(2.6rem, 5vw, 4.8rem)",
+              lineHeight: 0.94,
+              margin: "0 0 1.3rem",
+            }}
+          >
+            {coursePageContent.title}{" "}
+            <em style={{ color: "#613044", fontStyle: "normal" }}>{coursePageContent.accent}</em>
           </h1>
           <p>{coursePageContent.description}</p>
 
@@ -58,7 +70,7 @@ export default async function CoursePage() {
           <a
             className="primary-link"
             href={whatsappWithMessage(
-              "Hola, me interesa recibir información sobre el curso para profesionales.",
+              "Hola, me interesa recibir información sobre el curso para profesionales."
             )}
             target="_blank"
             rel="noreferrer"
@@ -67,6 +79,44 @@ export default async function CoursePage() {
           </a>
         </div>
       </section>
+
+      {syllabus && syllabus.modules.length > 0 ? (
+        <section className="section-wrap" style={{ paddingBottom: "3rem" }}>
+          <div className="section-heading reveal-up" style={{ marginBottom: "2rem" }}>
+            <p className="eyebrow">Temario</p>
+            <h2>
+              Lo que vas a <em>aprender.</em>
+            </h2>
+          </div>
+          <div className="stack reveal-up delay-1" style={{ gap: ".8rem" }}>
+            {syllabus.modules.map((module, index) => (
+              <details className="panel" key={module.id}>
+                <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+                  Módulo {index + 1} · {module.title}{" "}
+                  <small style={{ opacity: 0.7, fontWeight: 400 }}>
+                    ({module.lessons.length} lecciones)
+                  </small>
+                </summary>
+                {module.description ? (
+                  <p style={{ margin: ".8rem 0 0" }}>{module.description}</p>
+                ) : null}
+                <ul
+                  style={{
+                    margin: ".8rem 0 0",
+                    paddingLeft: "1.2rem",
+                    display: "grid",
+                    gap: ".3rem",
+                  }}
+                >
+                  {module.lessons.map(title => (
+                    <li key={title}>{title}</li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="section-wrap" style={{ paddingBottom: "5rem" }}>
         {courses.length > 0 ? (
@@ -78,13 +128,45 @@ export default async function CoursePage() {
               </h2>
             </div>
             <div className="card-grid reveal-up delay-1">
-              {courses.map((course, index) => (
-                <ServiceCard key={course.slug} service={course} index={index} />
+              {courses.map(course => (
+                <article className="service-card" key={course.slug}>
+                  <h3>{course.title}</h3>
+                  <p>{course.shortDescription}</p>
+                  <div className="service-meta">
+                    <p>
+                      <span>Valor</span>
+                      <strong>
+                        {course.priceClp > 0 ? formatClp(course.priceClp) : "Consulta el valor"}
+                      </strong>
+                    </p>
+                    <p>
+                      <span>Acceso</span>
+                      <strong>
+                        {course.accessMonths === null
+                          ? "De por vida"
+                          : `${course.accessMonths} ${course.accessMonths === 1 ? "mes" : "meses"}`}
+                      </strong>
+                    </p>
+                  </div>
+                  <a
+                    className="primary-link"
+                    href={whatsappWithMessage(
+                      `Hola, quiero inscribirme en el curso "${course.title}".`
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Quiero inscribirme <ArrowUpRight size={16} aria-hidden="true" />
+                  </a>
+                </article>
               ))}
             </div>
           </>
         ) : (
-          <div className="panel reveal-up" style={{ display: "grid", gap: "1rem", justifyItems: "start" }}>
+          <div
+            className="panel reveal-up"
+            style={{ display: "grid", gap: "1rem", justifyItems: "start" }}
+          >
             <span className="badge-soft">
               <Users size={13} aria-hidden="true" /> En preparación
             </span>
@@ -93,7 +175,9 @@ export default async function CoursePage() {
             </p>
             <a
               className="text-link"
-              href={whatsappWithMessage("Hola, quiero que me avisen cuando abran los cupos del curso.")}
+              href={whatsappWithMessage(
+                "Hola, quiero que me avisen cuando abran los cupos del curso."
+              )}
               target="_blank"
               rel="noreferrer"
             >
@@ -101,6 +185,12 @@ export default async function CoursePage() {
             </a>
           </div>
         )}
+        <p style={{ marginTop: "2.4rem", color: "var(--muted)" }}>
+          ¿Ya compraste el curso?{" "}
+          <Link className="text-link" href="/aula">
+            Entra a tu aula
+          </Link>
+        </p>
       </section>
     </>
   );

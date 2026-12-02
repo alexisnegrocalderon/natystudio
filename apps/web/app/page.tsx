@@ -2,6 +2,7 @@ import { ArrowUpRight, GraduationCap, ShieldCheck, Stethoscope } from "lucide-re
 import Image from "next/image";
 import Link from "next/link";
 import { ClosingCta } from "@/components/ClosingCta";
+import { CourseFeature } from "@/components/CourseFeature";
 import { FaqSection } from "@/components/FaqSection";
 import { HeroVideoBackground } from "@/components/HeroVideoBackground";
 import { JsonLd } from "@/components/JsonLd";
@@ -29,11 +30,11 @@ export const metadata = buildMetadata({
 const authorityIcons = [Stethoscope, ShieldCheck, GraduationCap];
 
 export default async function HomePage() {
-  const services = await safeQuery(
-    () => api.catalog.listServices({ kind: "service" }),
-    [],
-    "catalog.listServices",
-  );
+  const [services, courses] = await Promise.all([
+    safeQuery(() => api.catalog.listServices({ kind: "service" }), [], "catalog.listServices"),
+    safeQuery(() => api.catalog.listCourses(), [], "catalog.listCourses"),
+  ]);
+  const featuredCourse = courses[0] ?? null;
 
   return (
     <>
@@ -91,6 +92,8 @@ export default async function HomePage() {
         })}
       </section>
 
+      {featuredCourse ? <CourseFeature course={featuredCourse} /> : null}
+
       <section className="section-wrap section-pad">
         <div className="section-heading reveal-up" style={{ marginBottom: "3rem" }}>
           <p className="eyebrow">{servicesPageContent.eyebrow}</p>
@@ -115,20 +118,22 @@ export default async function HomePage() {
         )}
       </section>
 
-      <section className="section-wrap">
-        <div className="rose-block reveal-up">
-          <p className="eyebrow">
-            <GraduationCap size={16} aria-hidden="true" /> {coursePageContent.eyebrow}
-          </p>
-          <h2>
-            {coursePageContent.title} <em>{coursePageContent.accent}</em>
-          </h2>
-          <p>{coursePageContent.description}</p>
-          <Link className="primary-link" href="/curso" style={{ marginTop: "1.6rem" }}>
-            Conocer el curso <ArrowUpRight size={18} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
+      {featuredCourse ? null : (
+        <section className="section-wrap">
+          <div className="rose-block reveal-up">
+            <p className="eyebrow">
+              <GraduationCap size={16} aria-hidden="true" /> {coursePageContent.eyebrow}
+            </p>
+            <h2>
+              {coursePageContent.title} <em>{coursePageContent.accent}</em>
+            </h2>
+            <p>{coursePageContent.description}</p>
+            <Link className="primary-link" href="/curso" style={{ marginTop: "1.6rem" }}>
+              Conocer el curso <ArrowUpRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      )}
 
       <section className="section-wrap section-pad">
         <div className="section-heading reveal-up" style={{ marginBottom: "2.5rem" }}>

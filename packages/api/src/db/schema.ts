@@ -14,7 +14,9 @@ import {
 } from "drizzle-orm/pg-core";
 import {
   APPOINTMENT_STATUSES,
+  COURSE_PATH_MODES,
   EMAIL_JOB_KINDS,
+  ENROLLMENT_STATUSES,
   PAYMENT_KINDS,
   PAYMENT_STATUSES,
   SERVICE_KINDS,
@@ -33,6 +35,8 @@ export const appointmentStatusEnum = pgEnum("appointment_status", APPOINTMENT_ST
 export const paymentKindEnum = pgEnum("payment_kind", PAYMENT_KINDS);
 export const paymentStatusEnum = pgEnum("payment_status", PAYMENT_STATUSES);
 export const emailJobKindEnum = pgEnum("email_job_kind", EMAIL_JOB_KINDS);
+export const coursePathModeEnum = pgEnum("course_path_mode", COURSE_PATH_MODES);
+export const enrollmentStatusEnum = pgEnum("enrollment_status", ENROLLMENT_STATUSES);
 export const emailJobStatusEnum = pgEnum("email_job_status", ["pending", "sent", "failed"]);
 
 /* ------------------------------------------------------------------ users */
@@ -532,6 +536,200 @@ export const webauthnChallenges = pgTable("webauthn_challenges", {
   createdAt: instant("created_at").notNull().defaultNow(),
 });
 
+/* ----------------------------------------------------------------- cursos */
+
+/**
+ * Un curso vendible. Va aparte de `services`: un servicio es una cita con
+ * duración y horario, un curso es contenido con acceso. El precio y la
+ * duración del acceso son ajustes de Naty desde el panel, no del código.
+ */
+export const courses = pgTable(
+  "courses",
+  {
+    id: serial("id").primaryKey(),
+    slug: varchar("slug", { length: 80 }).notNull().unique(),
+    title: varchar("title", { length: 140 }).notNull(),
+    shortDescription: text("short_description").notNull().default(""),
+    longDescription: text("long_description"),
+    /** CLP entero. En 0 el curso no se puede comprar. */
+    priceClp: integer("price_clp").notNull().default(0),
+    /** Meses de acceso desde la compra. Nulo = de por vida. */
+    accessMonths: integer("access_months"),
+    pathMode: coursePathModeEnum("path_mode").notNull().default("hybrid"),
+    /** Id del video de bienvenida en Bunny Stream. */
+    welcomeVideoId: varchar("welcome_video_id", { length: 64 }),
+    imageUrl: varchar("image_url", { length: 500 }),
+    /** Sólo se vende y se muestra publicado cuando Naty lo activa. */
+    active: boolean("active").notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: instant("created_at").notNull().defaultNow(),
+    updatedAt: instant("updated_at").notNull().defaultNow(),
+  },
+  table => [index("courses_active_sort_idx").on(table.active, table.sortOrder)]
+);
+
+export const courseModules = pgTable(
+  "course_modules",
+  {
+    id: serial("id").primaryKey(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 140 }).notNull(),
+    description: text("description").notNull().default(""),
+    imageUrl: varchar("image_url", { length: 500 }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  table => [index("course_modules_course_idx").on(table.courseId, table.sortOrder)]
+);
+
+export const courseLessons = pgTable(
+  "course_lessons",
+  {
+    id: serial("id").primaryKey(),
+    moduleId: integer("module_id")
+      .notNull()
+      .references(() => courseModules.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 140 }).notNull(),
+    summary: text("summary").notNull().default(""),
+    content: text("content").notNull().default(""),
+    /** Id del video en Bunny Stream. Nulo = lección sólo de texto. */
+    videoId: varchar("video_id", { length: 64 }),
+    published: boolean("published").notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: instant("created_at").notNull().defaultNow(),
+    updatedAt: instant("updated_at").notNull().defaultNow(),
+  },
+  table => [index("course_lessons_module_idx").on(table.moduleId, table.sortOrder)]
+);
+
+/**
+ * Archivos descargables de una lección (PDF del kit clínico, hojas de práctica).
+ * `path` es la ruta exacta dentro de Bunny Storage, tal como aparece allá.
+ */
+export const courseLessonFiles = pgTable(
+  "course_lesson_files",
+  {
+    id: serial("id").primaryKey(),
+    lessonId: integer("lesson_id")
+      .notNull()
+      .references(() => courseLessons.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 140 }).notNull(),
+    /** Cuándo usar este documento. */
+    description: text("description").notNull().default(""),
+    path: varchar("path", { length: 500 }).notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  table => [index("course_lesson_files_lesson_idx").on(table.lessonId, table.sortOrder)],
+);
+
+/**
+ * El acceso de una alumna a un curso. La crea el pago aprobado (o Naty a mano
+ * desde el panel). `expiresAt` nulo = acceso de por vida. El acceso se revoca
+ * cambiando `status`, sin borrar la fila: queda el historial.
+ */
+export const enrollments = pgTable(
+  "enrollments",
+  {
+    id: serial("id").primaryKey(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "restrict" }),
+    customerId: integer("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    status: enrollmentStatusEnum("status").notNull().default("active"),
+    startsAt: instant("starts_at").notNull().defaultNow(),
+    expiresAt: instant("expires_at"),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  table => [uniqueIndex("enrollments_course_customer_key").on(table.courseId, table.customerId)]
+);
+
+export const lessonProgress = pgTable(
+  "lesson_progress",
+  {
+    id: serial("id").primaryKey(),
+    enrollmentId: integer("enrollment_id")
+      .notNull()
+      .references(() => enrollments.id, { onDelete: "cascade" }),
+    lessonId: integer("lesson_id")
+      .notNull()
+      .references(() => courseLessons.id, { onDelete: "cascade" }),
+    completedAt: instant("completed_at"),
+    /** Segundo donde quedó el video, para retomarlo. */
+    positionSec: integer("position_sec").notNull().default(0),
+    updatedAt: instant("updated_at").notNull().defaultNow(),
+  },
+  table => [
+    uniqueIndex("lesson_progress_enrollment_lesson_key").on(table.enrollmentId, table.lessonId),
+  ]
+);
+
+/**
+ * Pago de un curso. Va aparte de `payments` porque aquel cuelga de una cita
+ * (`appointment_id` obligatorio) y un curso no tiene cita.
+ */
+export const coursePayments = pgTable(
+  "course_payments",
+  {
+    id: serial("id").primaryKey(),
+    /** Referencia pública que viaja a Mercado Pago como `external_reference`. */
+    publicId: varchar("public_id", { length: 32 }).notNull().unique(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "restrict" }),
+    customerId: integer("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    /** Identificador del pago en Mercado Pago. Único: hace idempotente el webhook. */
+    externalId: varchar("external_id", { length: 64 }).unique(),
+    status: paymentStatusEnum("status").notNull().default("pending"),
+    /** Lo cobrado a la alumna (precio + comisiones). */
+    amountClp: integer("amount_clp").notNull(),
+    feeClp: integer("fee_clp").notNull().default(0),
+    rawPayload: text("raw_payload"),
+    createdAt: instant("created_at").notNull().defaultNow(),
+    updatedAt: instant("updated_at").notNull().defaultNow(),
+  },
+  table => [index("course_payments_status_updated_idx").on(table.status, table.updatedAt)]
+);
+
+/** Enlaces mágicos de ingreso al aula. Se guarda sólo el hash del token. */
+export const studentLoginLinks = pgTable(
+  "student_login_links",
+  {
+    id: serial("id").primaryKey(),
+    customerId: integer("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    expiresAt: instant("expires_at").notNull(),
+    usedAt: instant("used_at"),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  table => [index("student_login_links_customer_idx").on(table.customerId)]
+);
+
+/** Sesiones de alumnas, una por dispositivo (tope: MAX_STUDENT_DEVICES). */
+export const studentSessions = pgTable(
+  "student_sessions",
+  {
+    id: serial("id").primaryKey(),
+    customerId: integer("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    userAgent: varchar("user_agent", { length: 300 }),
+    expiresAt: instant("expires_at").notNull(),
+    lastSeenAt: instant("last_seen_at").notNull().defaultNow(),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  table => [index("student_sessions_customer_idx").on(table.customerId)]
+);
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 export type WebauthnCredential = typeof webauthnCredentials.$inferSelect;
@@ -550,3 +748,9 @@ export type MercadoPagoConnection = typeof mercadoPagoConnection.$inferSelect;
 export type SchedulingSettings = typeof schedulingSettings.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type EmailJob = typeof emailJobs.$inferSelect;
+export type Course = typeof courses.$inferSelect;
+export type CourseModule = typeof courseModules.$inferSelect;
+export type CourseLesson = typeof courseLessons.$inferSelect;
+export type Enrollment = typeof enrollments.$inferSelect;
+export type CoursePayment = typeof coursePayments.$inferSelect;
+export type CourseLessonFile = typeof courseLessonFiles.$inferSelect;

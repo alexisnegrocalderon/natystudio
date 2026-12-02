@@ -45,6 +45,7 @@ import { dropPendingReminders, enqueueManualMessage, enqueueNow, scheduleReminde
 import { deleteMpConnection, getMpConnection } from "../services/mercadopago-connection";
 import { revalidatePaths } from "../services/revalidate";
 import { adminProcedure, router } from "../trpc";
+import { adminCoursesRouter } from "./admin-courses";
 import { adminCustomersRouter } from "./admin-customers";
 
 const idInput = z.object({ id: z.number().int().positive() });
@@ -726,6 +727,7 @@ const mercadopagoRouter = router({
 
 export const adminRouter = router({
   services: servicesRouter,
+  courses: adminCoursesRouter,
   schedule: scheduleRouter,
   appointments: appointmentsRouter,
   posts: postsRouter,
