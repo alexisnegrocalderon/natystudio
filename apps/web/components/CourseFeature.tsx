@@ -71,7 +71,7 @@ export function CourseFeature({ course }: { course: FeaturedCourse }) {
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: ".8rem", alignItems: "center" }}>
-            <Link className="primary-link" href="/curso">
+            <Link className="primary-link" href={`/curso/${course.slug}`}>
               Conocer el curso <ArrowUpRight size={18} aria-hidden="true" />
             </Link>
             <Link className="ghost-link" href="/aula">

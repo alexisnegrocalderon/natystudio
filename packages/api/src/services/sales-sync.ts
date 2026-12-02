@@ -1,5 +1,5 @@
 import { and, eq, isNull, lte, sql } from "drizzle-orm";
-import { db, payments, saleEvents } from "../db";
+import { coursePayments, db, payments, saleEvents } from "../db";
 import { ENV } from "../env";
 import { buildSaleEvent, retryDelayMs, signSaleBody, type SaleEventKind } from "./sales-events";
 
@@ -35,6 +35,34 @@ function ensureSchema(): Promise<void> {
 const salesConfigured = () => Boolean(ENV.ancSales.url && ENV.ancSales.sourceKey && ENV.ancSales.secret);
 
 /**
+ * Las ventas de cursos viven en otra tabla de pagos (`course_payments`), así que la cola necesita una columna
+ * propia. Como las migraciones se corren a mano, se asegura acá —sólo al informar un curso, para que un
+ * deploy adelantado nunca afecte las ventas de reservas— con el mismo SQL de la migración 0013.
+ */
+let courseSchemaReady: Promise<void> | undefined;
+function ensureCourseSchema(): Promise<void> {
+  courseSchemaReady ??= (async () => {
+    await ensureSchema();
+    const nullable = await db.execute(
+      sql`SELECT is_nullable FROM information_schema.columns WHERE table_name = 'sale_events' AND column_name = 'payment_id'`,
+    );
+    if (nullable.rows[0]?.is_nullable === "NO") {
+      await db.execute(sql`ALTER TABLE sale_events ALTER COLUMN payment_id DROP NOT NULL`);
+    }
+    await db.execute(
+      sql`ALTER TABLE sale_events ADD COLUMN IF NOT EXISTS course_payment_id integer REFERENCES course_payments(id) ON DELETE CASCADE`,
+    );
+    await db.execute(
+      sql`CREATE UNIQUE INDEX IF NOT EXISTS sale_events_course_payment_kind_key ON sale_events (course_payment_id, kind)`,
+    );
+  })().catch(error => {
+    courseSchemaReady = undefined;
+    throw error;
+  });
+  return courseSchemaReady;
+}
+
+/**
  * Anota una venta para informarla al panel y trata de enviarla enseguida.
  * Nunca lanza: informar al panel no puede romper un pago ya cobrado.
  * "refunded" sólo se encola si ese pago llegó a informarse como pagado.
@@ -67,15 +95,46 @@ export async function reportSale(paymentId: number, kind: SaleEventKind): Promis
   }
 }
 
+/** Lo mismo que `reportSale`, para el pago de un curso. Su id de venta es `curso-<n>`. */
+export async function reportCourseSale(coursePaymentId: number, kind: SaleEventKind): Promise<void> {
+  try {
+    await ensureCourseSchema();
+    const [payment] = await db.select().from(coursePayments).where(eq(coursePayments.id, coursePaymentId)).limit(1);
+    if (!payment) return;
+
+    if (kind === "refunded") {
+      const [paid] = await db
+        .select({ id: saleEvents.id })
+        .from(saleEvents)
+        .where(and(eq(saleEvents.coursePaymentId, coursePaymentId), eq(saleEvents.kind, "paid")))
+        .limit(1);
+      if (!paid) return;
+    }
+
+    const now = new Date();
+    const body = buildSaleEvent({ ...payment, saleIdPrefix: "curso" }, kind, now, kind === "paid" ? now : undefined);
+    await db
+      .insert(saleEvents)
+      .values({ coursePaymentId, kind, payload: JSON.stringify(body) })
+      .onConflictDoNothing();
+
+    await flushSaleEvents(5, 4000);
+  } catch (error) {
+    console.error(`[ventas] no se pudo registrar la venta del curso (pago ${coursePaymentId}):`, error);
+  }
+}
+
 /** Envía los eventos pendientes cuyo turno ya llegó. Devuelve cuántos salieron bien. */
 export async function flushSaleEvents(limit = 20, timeoutMs = 8000): Promise<number> {
   if (!salesConfigured()) return 0;
   await ensureSchema();
 
+  // Se compara contra el reloj de la base (que fue quien marcó la hora del evento): con el de Node, que sólo llega
+  // al milisegundo, un evento recién encolado podía parecer "del futuro" y quedar esperando al siguiente cron.
   const due = await db
     .select()
     .from(saleEvents)
-    .where(and(isNull(saleEvents.sentAt), lte(saleEvents.nextAttemptAt, new Date())))
+    .where(and(isNull(saleEvents.sentAt), lte(saleEvents.nextAttemptAt, sql`now()`)))
     .orderBy(saleEvents.id)
     .limit(limit);
 

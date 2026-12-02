@@ -148,15 +148,18 @@ export default async function CoursePage() {
                       </strong>
                     </p>
                   </div>
+                  <Link className="primary-link" href={`/curso/${course.slug}`}>
+                    Ver el curso e inscribirme <ArrowUpRight size={16} aria-hidden="true" />
+                  </Link>
                   <a
-                    className="primary-link"
+                    className="text-link"
                     href={whatsappWithMessage(
-                      `Hola, quiero inscribirme en el curso "${course.title}".`
+                      `Hola, tengo una consulta sobre el curso "${course.title}".`
                     )}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Quiero inscribirme <ArrowUpRight size={16} aria-hidden="true" />
+                    Tengo una duda
                   </a>
                 </article>
               ))}

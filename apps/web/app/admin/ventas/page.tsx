@@ -78,6 +78,13 @@ const EMPTY_EXPENSE: ExpenseForm = {
   incurredAt: new Date().toISOString().slice(0, 10),
 };
 
+/** El primer mensaje de WhatsApp según qué compró: una reserva o un curso. */
+function purchaseMessage(purchase: { customerName: string; serviceName: string; source: "reserva" | "curso" }): string {
+  const firstName = purchase.customerName.split(" ")[0];
+  const topic = purchase.source === "curso" ? `el curso ${purchase.serviceName}` : `tu reserva de ${purchase.serviceName}`;
+  return `Hola ${firstName}, te escribo de Natalia Rodríguez Studio por ${topic}.`;
+}
+
 export default function AdminVentasPage() {
   const utils = trpc.useUtils();
   const [range, setRange] = useState<RangeKey>("month");
@@ -284,7 +291,7 @@ export default function AdminVentasPage() {
             ) : mobile ? (
               <div className="admin-list">
                 {purchases.map(purchase => (
-                  <article key={purchase.id} className="admin-item" style={{ boxShadow: "none" }}>
+                  <article key={purchase.key} className="admin-item" style={{ boxShadow: "none" }}>
                     <div className="admin-item-top">
                       <div style={{ minWidth: 0 }}>
                         <div className="admin-item-title">{purchase.customerName}</div>
@@ -295,7 +302,13 @@ export default function AdminVentasPage() {
                       <div className="admin-item-amount">{formatClp(purchase.netClp)}</div>
                     </div>
                     <div className="admin-item-meta" style={{ display: "flex", gap: ".5rem", alignItems: "center", flexWrap: "wrap", marginTop: ".5rem" }}>
-                      <StatusPill status={purchase.appointmentStatus} /> cita el {formatBusinessDate(new Date(purchase.startsAt))}
+                      {purchase.appointmentStatus && purchase.startsAt ? (
+                        <>
+                          <StatusPill status={purchase.appointmentStatus} /> cita el {formatBusinessDate(new Date(purchase.startsAt))}
+                        </>
+                      ) : (
+                        <span>Curso online · acceso al aula</span>
+                      )}
                     </div>
                     <div className="admin-actions">
                       <ContactButtons
@@ -303,7 +316,7 @@ export default function AdminVentasPage() {
                         phone={purchase.customerPhone}
                         email={purchase.customerEmail}
                         withEmail
-                        message={`Hola ${purchase.customerName.split(" ")[0]}, te escribo de Natalia Rodríguez Studio por tu reserva de ${purchase.serviceName}.`}
+                        message={purchaseMessage(purchase)}
                       />
                     </div>
                   </article>
@@ -317,17 +330,16 @@ export default function AdminVentasPage() {
                       <th>Fecha</th>
                       <th>Clienta</th>
                       <th>Contacto</th>
-                      <th>Servicio</th>
+                      <th>Servicio o curso</th>
                       <th>Pagó</th>
                       <th>Cita</th>
                     </tr>
                   </thead>
                   <tbody>
                     {purchases.map(purchase => {
-                      const firstName = purchase.customerName.split(" ")[0];
-                      const message = `Hola ${firstName}, te escribo de Natalia Rodríguez Studio por tu reserva de ${purchase.serviceName}.`;
+                      const message = purchaseMessage(purchase);
                       return (
-                        <tr key={purchase.id}>
+                        <tr key={purchase.key}>
                           <td>{formatBusinessDate(new Date(purchase.paidAt))}</td>
                           <td>{purchase.customerName}</td>
                           <td>
@@ -335,22 +347,30 @@ export default function AdminVentasPage() {
                               <a href={`mailto:${purchase.customerEmail}`} style={{ display: "inline-flex", alignItems: "center", gap: ".35rem" }}>
                                 <Mail size={13} aria-hidden="true" /> {purchase.customerEmail}
                               </a>
-                              <a
-                                href={whatsappTo(purchase.customerPhone, message)}
-                                target="_blank"
-                                rel="noreferrer"
-                                style={{ display: "inline-flex", alignItems: "center", gap: ".35rem" }}
-                              >
-                                <MessageCircle size={13} aria-hidden="true" /> {purchase.customerPhone} · WhatsApp
-                              </a>
+                              {purchase.customerPhone ? (
+                                <a
+                                  href={whatsappTo(purchase.customerPhone, message)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  style={{ display: "inline-flex", alignItems: "center", gap: ".35rem" }}
+                                >
+                                  <MessageCircle size={13} aria-hidden="true" /> {purchase.customerPhone} · WhatsApp
+                                </a>
+                              ) : null}
                             </div>
                           </td>
                           <td>{purchase.serviceName}</td>
                           <td>{formatClp(purchase.netClp)}</td>
                           <td>
-                            <StatusPill status={purchase.appointmentStatus} />
-                            <br />
-                            <small style={{ color: "var(--muted)" }}>{formatBusinessDate(new Date(purchase.startsAt))}</small>
+                            {purchase.appointmentStatus && purchase.startsAt ? (
+                              <>
+                                <StatusPill status={purchase.appointmentStatus} />
+                                <br />
+                                <small style={{ color: "var(--muted)" }}>{formatBusinessDate(new Date(purchase.startsAt))}</small>
+                              </>
+                            ) : (
+                              <small style={{ color: "var(--muted)" }}>Curso online</small>
+                            )}
                           </td>
                         </tr>
                       );

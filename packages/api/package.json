@@ -17,6 +17,7 @@
     "./services/bunny": "./src/services/bunny.ts",
     "./services/calendar": "./src/services/calendar.ts",
     "./services/course-access": "./src/services/course-access.ts",
+    "./services/course-payments": "./src/services/course-payments.ts",
     "./services/csv": "./src/services/csv.ts",
     "./services/mercadopago": "./src/services/mercadopago.ts",
     "./services/mercadopago-connection": "./src/services/mercadopago-connection.ts",

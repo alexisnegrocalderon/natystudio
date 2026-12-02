@@ -8,7 +8,13 @@ import { createHmac } from "node:crypto";
 
 export type SaleEventKind = "paid" | "refunded";
 
-export type SaleEventPayment = { id: number; amountClp: number; feeClp: number };
+export type SaleEventPayment = {
+  id: number;
+  amountClp: number;
+  feeClp: number;
+  /** Las ventas de cursos usan "curso" para que su id no choque con el de un pago de reserva del mismo número. */
+  saleIdPrefix?: "pay" | "curso";
+};
 
 export type SaleEventBody = {
   externalSaleId: string;
@@ -34,7 +40,7 @@ export function buildSaleEvent(
   paidAt?: Date,
 ): SaleEventBody {
   return {
-    externalSaleId: `pay-${payment.id}`,
+    externalSaleId: `${payment.saleIdPrefix ?? "pay"}-${payment.id}`,
     status: kind,
     grossAmount: clp(payment.amountClp),
     commissionBase: clp(payment.amountClp - payment.feeClp),

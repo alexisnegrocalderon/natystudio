@@ -1,6 +1,7 @@
 import { and, eq, lt } from "drizzle-orm";
-import { db, appointments, payments } from "./db";
+import { db, appointments, coursePayments, payments } from "./db";
 import { processPendingEmailJobs } from "./services/email";
+import { applyCoursePaymentResult } from "./services/course-payments";
 import { cancelMpPayment, getMpPayment } from "./services/mercadopago";
 import { getSellerAccessToken } from "./services/mercadopago-connection";
 import { applyPaymentResult, HOLD_TIMEOUT_MS, shouldReleaseHold } from "./services/payments";
@@ -30,7 +31,11 @@ export async function releaseExpiredHolds(): Promise<number> {
       .from(payments)
       .where(eq(payments.appointmentId, appointment.id));
 
-    const decision = shouldReleaseHold({ createdAt: appointment.createdAt, payments: paymentRows, now });
+    const decision = shouldReleaseHold({
+      createdAt: appointment.createdAt,
+      payments: paymentRows,
+      now,
+    });
     if (decision === "keep") continue;
 
     await db
@@ -45,7 +50,10 @@ export async function releaseExpiredHolds(): Promise<number> {
         try {
           await cancelMpPayment(stuck.externalId, await getSellerAccessToken());
         } catch (error) {
-          console.error(`[scheduler] no se pudo cancelar en Mercado Pago el pago ${stuck.externalId}:`, error);
+          console.error(
+            `[scheduler] no se pudo cancelar en Mercado Pago el pago ${stuck.externalId}:`,
+            error
+          );
         }
       }
     }
@@ -85,6 +93,25 @@ export async function reconcileStalePayments(limit = 25): Promise<number> {
     }
   }
 
+  // Los pagos de cursos pendientes se repreguntan igual: un aviso perdido no puede dejar a una alumna sin su acceso.
+  const staleCourse = await db
+    .select({ id: coursePayments.id, externalId: coursePayments.externalId })
+    .from(coursePayments)
+    .where(and(eq(coursePayments.status, "pending"), lt(coursePayments.updatedAt, cutoff)))
+    .limit(limit);
+
+  for (const row of staleCourse) {
+    if (!row.externalId) continue;
+
+    try {
+      const mp = await getMpPayment(row.externalId, await getSellerAccessToken());
+      const result = await applyCoursePaymentResult({ paymentRowId: row.id, mp });
+      if (result.changed) reconciled += 1;
+    } catch (error) {
+      console.error(`[scheduler] no se pudo reconciliar el pago de curso ${row.id}:`, error);
+    }
+  }
+
   return reconciled;
 }
 
@@ -110,7 +137,10 @@ export async function runMaintenanceTick(): Promise<{
   try {
     // Primero se encolan los recordatorios de reservas abandonadas, así salen en esta misma pasada.
     const reminders = await sendAbandonedReminders().catch(error => {
-      console.error("[scheduler] no se pudieron preparar los recordatorios de reservas abandonadas:", error);
+      console.error(
+        "[scheduler] no se pudieron preparar los recordatorios de reservas abandonadas:",
+        error
+      );
       return 0;
     });
     const [sent, released, reconciled] = await Promise.all([

@@ -1,6 +1,7 @@
 import { ENV } from "@naty/api/env";
 import { getMpPayment, verifyWebhookSignature } from "@naty/api/services/mercadopago";
 import { getSellerAccessToken } from "@naty/api/services/mercadopago-connection";
+import { applyCoursePaymentResult, findCoursePaymentRowForMpPayment } from "@naty/api/services/course-payments";
 import { applyPaymentResult, findPaymentRowForMpPayment } from "@naty/api/services/payments";
 
 // El driver `pg` necesita un socket TCP real, que no existe en el runtime Edge.
@@ -45,6 +46,14 @@ export async function POST(req: Request): Promise<Response> {
 
   try {
     const mp = await getMpPayment(dataId, await getSellerAccessToken());
+
+    // Los pagos de cursos tienen su propia tabla: se reconocen primero, porque no cuelgan de ninguna cita.
+    const coursePaymentRowId = await findCoursePaymentRowForMpPayment(mp);
+    if (coursePaymentRowId !== null) {
+      const result = await applyCoursePaymentResult({ paymentRowId: coursePaymentRowId, mp });
+      return Response.json({ ok: true, changed: result.changed }, { status: 200 });
+    }
+
     const paymentRowId = await findPaymentRowForMpPayment(mp);
 
     if (paymentRowId === null) {
