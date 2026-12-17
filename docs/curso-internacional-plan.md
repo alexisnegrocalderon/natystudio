@@ -83,3 +83,15 @@ Las ventas del curso online de US$397 son adicionales.
   Consultar con abogado de inmigración (alternativa: que la clínica de Miami sea la organizadora).
 - **Impuestos en Chile** por ingresos en USD: revisar con el contador.
 - Fecha de la primera edición.
+
+## Idea futura: rediseño "más Miami" y más comercial
+
+Por ahora la página de USA se ve bien. Más adelante se quiere cambiar la interfaz para que sea
+más atractiva para el público de Miami (gente que busca ganar más dinero) y se vea más comercial.
+Aún no se planifica ni se implementa. Preguntas para decidir ese día:
+
+- **Estilo**: qué tan "Miami" (colores, fotos, tipografía) y si se mantiene la marca rosada de Natalia.
+- **Enfoque comercial**: mensaje de ganancias (por ejemplo, cuánto se puede cobrar por sesión),
+  testimonios, resultados y garantías.
+- **Idioma**: hoy la página de USA está en español. Decidir si va en inglés, en español o en ambos.
+- **Alcance**: si el cambio es sólo para visitantes de USA o también para Chile.
