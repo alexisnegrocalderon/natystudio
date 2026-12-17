@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  * horarios que quedaron reservados sin pagar. Antes corría como un cron
  * interno (`node-cron`) del proceso permanente en Railway; en un entorno
  * serverless no hay proceso que mantener vivo, así que un servicio externo
- * (p. ej. cron-job.org) dispara esta ruta cada 5 minutos.
+ * (Vercel Cron, ver `vercel.json`) dispara esta ruta cada 30 minutos: más seguido mantendría la base de Neon despierta todo el día y agotaría el plan gratuito.
  *
  * Sin la clave correcta, cualquiera podría forzar el reenvío repetido de
  * recordatorios — por eso exige `CRON_SECRET` como query param o cabecera.
