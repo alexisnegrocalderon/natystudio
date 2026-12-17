@@ -2,12 +2,12 @@ import { CheckCircle2 } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CourseCheckout } from "@/components/CourseCheckout";
+import { CoursePayPalCheckout } from "@/components/CoursePayPalCheckout";
 import { JsonLd } from "@/components/JsonLd";
 import { api, safeQuery } from "@/lib/api-server";
 import { coursePriceLabel } from "@/lib/course-price";
 import { getPricingRegion } from "@/lib/region";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
-import { whatsappWithMessage } from "@/lib/site";
 
 // La página depende del país de la visita (precio en CLP o USD), así que se arma en cada petición.
 export const dynamic = "force-dynamic";
@@ -180,24 +180,10 @@ export default async function CourseDetailPage({ params }: { params: Params }) {
             Empieza <em>hoy.</em>
           </h2>
         </div>
-        {region !== "cl" && priceLabel ? (
-          // El pago en dólares (PayPal) llega en la siguiente etapa; mientras, la inscripción va por WhatsApp.
-          <div className="notice">
-            <span>
-              Valor del curso online: <strong>{priceLabel}</strong>. Curso dirigido sólo a
-              profesionales de la salud.{" "}
-              <a
-                className="text-link"
-                href={whatsappWithMessage(
-                  `Hola, quiero inscribirme en el curso "${course.title}" desde fuera de Chile.`
-                )}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Escríbenos para inscribirte
-              </a>
-            </span>
-          </div>
+        {region !== "cl" && course.priceUsdCents > 0 ? (
+          <CoursePayPalCheckout
+            course={{ id: course.id, title: course.title, priceUsdCents: course.priceUsdCents }}
+          />
         ) : region === "cl" && course.priceClp > 0 ? (
           <CourseCheckout
             course={{

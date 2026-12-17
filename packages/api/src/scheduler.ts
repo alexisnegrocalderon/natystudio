@@ -1,12 +1,13 @@
 import { and, eq, lt } from "drizzle-orm";
 import { db, appointments, coursePayments, payments } from "./db";
 import { processPendingEmailJobs } from "./services/email";
-import { applyCoursePaymentResult } from "./services/course-payments";
+import { applyCoursePaymentResult, reconcilePayPalPayment } from "./services/course-payments";
 import { cancelMpPayment, getMpPayment } from "./services/mercadopago";
 import { getSellerAccessToken } from "./services/mercadopago-connection";
 import { applyPaymentResult, HOLD_TIMEOUT_MS, shouldReleaseHold } from "./services/payments";
 import { sendAbandonedReminders } from "./services/abandoned-reminders";
 import { flushSaleEvents } from "./services/sales-sync";
+import { paypalEnabled } from "./env";
 
 /**
  * Cancela los holds vencidos y libera su horario. Un hold con un pago
@@ -95,13 +96,23 @@ export async function reconcileStalePayments(limit = 25): Promise<number> {
 
   // Los pagos de cursos pendientes se repreguntan igual: un aviso perdido no puede dejar a una alumna sin su acceso.
   const staleCourse = await db
-    .select({ id: coursePayments.id, externalId: coursePayments.externalId })
+    .select()
     .from(coursePayments)
     .where(and(eq(coursePayments.status, "pending"), lt(coursePayments.updatedAt, cutoff)))
     .limit(limit);
 
   for (const row of staleCourse) {
     if (!row.externalId) continue;
+
+    // Los pagos en dólares se repreguntan a PayPal, no a Mercado Pago.
+    if (row.provider === "paypal") {
+      try {
+        if (paypalEnabled && (await reconcilePayPalPayment(row))) reconciled += 1;
+      } catch (error) {
+        console.error(`[scheduler] no se pudo reconciliar el pago de curso ${row.id} (PayPal):`, error);
+      }
+      continue;
+    }
 
     try {
       const mp = await getMpPayment(row.externalId, await getSellerAccessToken());

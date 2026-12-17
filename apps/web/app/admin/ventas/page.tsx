@@ -21,6 +21,7 @@ import { ContactButtons } from "@/components/admin/ContactButtons";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { whatsappTo } from "@/lib/site";
 import { trpc } from "@/lib/trpc";
+import { formatSaleAmount } from "@/lib/sale-amount";
 import { useIsMobile } from "@/lib/useIsMobile";
 
 /** Los mismos 5 tonos de la paleta del sitio, del más claro al más saturado. */
@@ -299,7 +300,7 @@ export default function AdminVentasPage() {
                           {purchase.serviceName} · pagó el {formatBusinessDate(new Date(purchase.paidAt))}
                         </div>
                       </div>
-                      <div className="admin-item-amount">{formatClp(purchase.netClp)}</div>
+                      <div className="admin-item-amount">{formatSaleAmount(purchase)}</div>
                     </div>
                     <div className="admin-item-meta" style={{ display: "flex", gap: ".5rem", alignItems: "center", flexWrap: "wrap", marginTop: ".5rem" }}>
                       {purchase.appointmentStatus && purchase.startsAt ? (
@@ -360,7 +361,7 @@ export default function AdminVentasPage() {
                             </div>
                           </td>
                           <td>{purchase.serviceName}</td>
-                          <td>{formatClp(purchase.netClp)}</td>
+                          <td>{formatSaleAmount(purchase)}</td>
                           <td>
                             {purchase.appointmentStatus && purchase.startsAt ? (
                               <>

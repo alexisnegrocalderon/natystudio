@@ -11,6 +11,7 @@ import { AppointmentEditor } from "@/components/admin/AppointmentEditor";
 import { ContactButtons } from "@/components/admin/ContactButtons";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { trpc } from "@/lib/trpc";
+import { formatSaleAmount } from "@/lib/sale-amount";
 
 const purchasesLabel = (count: number) => (count === 1 ? "1 compra" : `${count} compras`);
 
@@ -118,7 +119,7 @@ export default function AdminDashboardPage() {
                     {purchase.serviceName} · {formatBusinessDate(new Date(purchase.paidAt))}
                   </div>
                 </div>
-                <div className="admin-item-amount">{formatClp(purchase.netClp)}</div>
+                <div className="admin-item-amount">{formatSaleAmount(purchase)}</div>
               </div>
               <div className="admin-actions">
                 <ContactButtons

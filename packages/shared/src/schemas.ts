@@ -68,6 +68,19 @@ export const coursePurchaseSchema = z.object({
 });
 export type CoursePurchaseInput = z.infer<typeof coursePurchaseSchema>;
 
+/** Compra del curso en dólares con PayPal. El precio sale siempre del curso en la base, nunca del navegador. */
+export const paypalPurchaseSchema = z.object({
+  courseId: z.number().int().positive(),
+  customer: coursePurchaseSchema.shape.customer,
+  /** El curso es sólo para profesionales de la salud: se pide profesión y registro. */
+  professional: z.object({
+    profession: z.string().trim().min(2, "Indica tu profesión").max(80),
+    license: z.string().trim().min(3, "Indica tu número de licencia o registro y quién lo emite").max(160),
+  }),
+  declaration: z.literal(true, { error: "Debes confirmar que eres profesional de la salud" }),
+});
+export type PaypalPurchaseInput = z.infer<typeof paypalPurchaseSchema>;
+
 export const coursePurchaseStatusSchema = z.object({
   publicId: z.string().trim().min(10).max(32),
 });
