@@ -49,7 +49,7 @@ export function SiteFooter() {
 
       <div className="footer-bottom section-wrap">
         <p>© {new Date().getFullYear()} naty.studio</p>
-        <p>Enfermera estética · Valparaíso y Providencia, Chile</p>
+        <p>Enfermera estética · Viña del Mar y Providencia, Chile</p>
       </div>
     </footer>
   );

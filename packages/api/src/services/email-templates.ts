@@ -54,7 +54,7 @@ function layout(title: string, bodyHtml: string, footerNote?: string): string {
         </td></tr>
       </table>
       <p style="max-width:560px;margin:20px auto 0;font-size:12px;line-height:1.6;color:${MUTED};">
-        ${footerNote ?? "Enfermera estética · Valparaíso y Providencia, Chile"}
+        ${footerNote ?? "Enfermera estética · Viña del Mar y Providencia, Chile"}
       </p>
     </td></tr>
   </table>

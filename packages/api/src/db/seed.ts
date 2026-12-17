@@ -38,15 +38,15 @@ async function seed() {
     .values({ id: 1, slotGranularityMin: 30, minLeadTimeHours: 12, maxAdvanceDays: 60 })
     .onConflictDoNothing();
 
-  // La migración 0002 siembra las sedes (Valparaíso y Providencia) apenas
+  // La migración 0002 siembra las sedes (Viña del Mar y Providencia) apenas
   // corre por primera vez, así que para acá ya existen.
-  const [valparaiso] = await db.select().from(locations).where(eq(locations.slug, "valparaiso")).limit(1);
+  const [vina] = await db.select().from(locations).where(eq(locations.slug, "vina-del-mar")).limit(1);
 
-  if (valparaiso) {
+  if (vina) {
     const hours = await db
       .select()
       .from(businessHours)
-      .where(eq(businessHours.locationId, valparaiso.id))
+      .where(eq(businessHours.locationId, vina.id))
       .limit(1);
 
     if (!hours[0]) {
@@ -54,12 +54,12 @@ async function seed() {
       await db.insert(businessHours).values(
         [1, 2, 3, 4, 5].map(weekday => ({
           weekday,
-          locationId: valparaiso.id,
+          locationId: vina.id,
           startMinute: 10 * 60,
           endMinute: 19 * 60,
         })),
       );
-      console.log("✓ Horario comercial inicial en Valparaíso: lunes a viernes, 10:00–19:00");
+      console.log("✓ Horario comercial inicial en Viña del Mar: lunes a viernes, 10:00–19:00");
     }
   }
 
@@ -76,15 +76,15 @@ async function seed() {
       shortDescription:
         "Evaluación y retiro seguro de acrocordones, con indicaciones personalizadas para tu proceso.",
       longDescription:
-        "Atención presencial en Valparaíso centrada en la evaluación previa, la técnica adecuada para cada caso y las indicaciones de cuidado posterior. La primera conversación permite orientar el procedimiento más apropiado para tu piel.",
+        "Atención presencial en Viña del Mar centrada en la evaluación previa, la técnica adecuada para cada caso y las indicaciones de cuidado posterior. La primera conversación permite orientar el procedimiento más apropiado para tu piel.",
       durationMin: 45,
       bufferMin: 15,
       // Precio queda en cero hasta que Naty confirme el valor real.
       priceClp: 0,
       sortOrder: 0,
-      metaTitle: "Retiro de acrocordones en Valparaíso",
+      metaTitle: "Retiro de acrocordones en Viña del Mar",
       metaDescription:
-        "Retiro de acrocordones con enfermera estética en Valparaíso. Evaluación previa, técnica segura e indicaciones de cuidado posterior.",
+        "Retiro de acrocordones con enfermera estética en Viña del Mar. Evaluación previa, técnica segura e indicaciones de cuidado posterior.",
     });
     console.log("✓ Servicio inicial creado (precio en 0, pendiente de confirmar)");
   }
