@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatUsd } from "./format";
-import { pricingRegionFromCountry, resolvePricingRegion } from "./region";
+import { pricingRegionFromCountry } from "./region";
 
 describe("pricingRegionFromCountry", () => {
   it("Chile y país desconocido → cl", () => {
@@ -13,16 +13,6 @@ describe("pricingRegionFromCountry", () => {
     expect(pricingRegionFromCountry("US")).toBe("us");
     expect(pricingRegionFromCountry("MX")).toBe("intl");
     expect(pricingRegionFromCountry("ES")).toBe("intl");
-  });
-});
-
-describe("resolvePricingRegion", () => {
-  it("la elección manual gana sobre el país", () => {
-    expect(resolvePricingRegion({ override: "us", country: "CL" })).toBe("us");
-    expect(resolvePricingRegion({ override: "cl", country: "US" })).toBe("cl");
-  });
-  it("ignora elecciones inválidas", () => {
-    expect(resolvePricingRegion({ override: "xx", country: "US" })).toBe("us");
   });
 });
 

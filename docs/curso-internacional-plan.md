@@ -1,6 +1,8 @@
 # Plan: venta del curso en EE.UU. (Miami) y fuera de Chile
 
-Estado: **decisiones tomadas, pendiente el medio de pago en dólares**. Sin código todavía.
+Estado: **etapa 1 hecha** (precio por país). **Por ahora sólo se ofrece el curso online** (US$397
+fuera de Chile). La práctica presencial en Miami queda **en pausa**: faltan muchos detalles
+(lugar, licencia, visa, impuestos) antes de ofrecerla. El diseño de abajo se conserva para retomarlo.
 
 ## Idea
 
@@ -17,7 +19,7 @@ corresponde.
 | Otros países | Curso online **US$397** | USD | Por definir |
 
 - País: cabecera `x-vercel-ip-country` de Vercel (gratis, sin servicios extra).
-- Selector manual de país en la página por si la detección se equivoca.
+- **Sin selector manual**: la región sale sólo del país detectado, para que nadie vea la oferta de otro país.
 - Anti-VPN: el precio final lo decide el **país de la tarjeta** al pagar, no sólo la IP.
   Una tarjeta extranjera no puede comprar al precio de Chile.
 - Todos los precios son **ajustes de Naty en el panel**, no valores en el código.

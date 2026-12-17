@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CourseCheckout } from "@/components/CourseCheckout";
 import { JsonLd } from "@/components/JsonLd";
-import { RegionSwitcher } from "@/components/RegionSwitcher";
 import { api, safeQuery } from "@/lib/api-server";
 import { coursePriceLabel } from "@/lib/course-price";
 import { getPricingRegion } from "@/lib/region";
@@ -97,7 +96,6 @@ export default async function CourseDetailPage({ params }: { params: Params }) {
               Quiero inscribirme
             </a>
           ) : null}
-          <RegionSwitcher region={region} path={`/curso/${course.slug}`} />
         </div>
       </section>
 

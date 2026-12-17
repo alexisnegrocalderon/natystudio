@@ -1,7 +1,6 @@
 import { ArrowUpRight, GraduationCap, Users } from "lucide-react";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
-import { RegionSwitcher } from "@/components/RegionSwitcher";
 import { coursePageContent } from "@/content/natyContent";
 import { api, safeQuery } from "@/lib/api-server";
 import { coursePriceLabel } from "@/lib/course-price";
@@ -80,7 +79,6 @@ export default async function CoursePage() {
           >
             {coursePageContent.action} <ArrowUpRight size={18} aria-hidden="true" />
           </a>
-          <RegionSwitcher region={region} path="/curso" />
         </div>
       </section>
 
