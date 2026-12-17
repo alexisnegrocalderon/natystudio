@@ -9,6 +9,15 @@ export function formatClp(amount: number): string {
   }).format(amount);
 }
 
+/** Los dólares se guardan en centavos enteros para no arrastrar decimales: 39700 → "US$397". */
+export function formatUsd(cents: number): string {
+  const whole = cents % 100 === 0;
+  return `US$${new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  }).format(cents / 100)}`;
+}
+
 export function formatDuration(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);

@@ -561,6 +561,8 @@ export const courses = pgTable(
     longDescription: text("long_description"),
     /** CLP entero. En 0 el curso no se puede comprar. */
     priceClp: integer("price_clp").notNull().default(0),
+    /** Precio online fuera de Chile, en centavos de USD. En 0 no se vende en dólares. */
+    priceUsdCents: integer("price_usd_cents").notNull().default(0),
     /** Meses de acceso desde la compra. Nulo = de por vida. */
     accessMonths: integer("access_months"),
     pathMode: coursePathModeEnum("path_mode").notNull().default("hybrid"),

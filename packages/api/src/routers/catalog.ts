@@ -43,6 +43,7 @@ export const catalogRouter = router({
         title: courses.title,
         shortDescription: courses.shortDescription,
         priceClp: courses.priceClp,
+        priceUsdCents: courses.priceUsdCents,
         accessMonths: courses.accessMonths,
         imageUrl: courses.imageUrl,
         moduleCount: sql<number>`(select count(*)::int from course_modules m where m.course_id = "courses"."id")`,
@@ -78,6 +79,7 @@ export const catalogRouter = router({
           shortDescription: courses.shortDescription,
           longDescription: courses.longDescription,
           priceClp: courses.priceClp,
+          priceUsdCents: courses.priceUsdCents,
           accessMonths: courses.accessMonths,
         })
         .from(courses)

@@ -139,6 +139,8 @@ export const courseInputSchema = z.object({
   longDescription: z.string().trim().max(8000).optional(),
   /** Precio en CLP. En 0 el curso no se puede comprar todavía. */
   priceClp: z.number().int().min(0).max(10_000_000),
+  /** Precio del curso online fuera de Chile, en centavos de USD. En 0 no se vende en dólares. */
+  priceUsdCents: z.number().int().min(0).max(10_000_000).default(0),
   /** Meses de acceso desde la compra. Nulo = acceso de por vida. */
   accessMonths: z.number().int().min(1).max(120).nullable(),
   pathMode: z.enum(COURSE_PATH_MODES).default("hybrid"),
