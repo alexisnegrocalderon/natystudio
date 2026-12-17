@@ -8,13 +8,14 @@ import {
   Smartphone,
 } from "lucide-react";
 import Link from "next/link";
-import { formatClp } from "@naty/shared";
+import { RegionalPrice } from "@/components/RegionalPrice";
 
 export type FeaturedCourse = {
   slug: string;
   title: string;
   shortDescription: string;
   priceClp: number;
+  priceUsdCents: number;
   accessMonths: number | null;
   moduleCount: number;
   lessonCount: number;
@@ -66,7 +67,7 @@ export function CourseFeature({ course }: { course: FeaturedCourse }) {
             </p>
             <p>
               <span>Valor</span>
-              {course.priceClp > 0 ? formatClp(course.priceClp) : "Consulta el valor"}
+              <RegionalPrice priceClp={course.priceClp} priceUsdCents={course.priceUsdCents} />
             </p>
           </div>
 

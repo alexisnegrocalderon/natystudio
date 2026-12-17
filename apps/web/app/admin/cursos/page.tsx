@@ -4,7 +4,7 @@ import { Loader2, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { courseInputSchema, formatClp, type CourseInput } from "@naty/shared";
+import { courseInputSchema, formatClp, formatUsd, type CourseInput } from "@naty/shared";
 import { trpc } from "@/lib/trpc";
 
 const EMPTY: CourseInput = {
@@ -13,6 +13,7 @@ const EMPTY: CourseInput = {
   shortDescription: "",
   longDescription: "",
   priceClp: 0,
+  priceUsdCents: 0,
   accessMonths: 12,
   pathMode: "hybrid",
   welcomeVideoId: "",
@@ -85,6 +86,7 @@ export default function AdminCoursesPage() {
       shortDescription: course.shortDescription,
       longDescription: course.longDescription ?? "",
       priceClp: course.priceClp,
+      priceUsdCents: course.priceUsdCents,
       accessMonths: course.accessMonths,
       pathMode: course.pathMode,
       welcomeVideoId: course.welcomeVideoId ?? "",
@@ -210,6 +212,26 @@ export default function AdminCoursesPage() {
             </div>
 
             <div className="field">
+              <label htmlFor="precio-usd">Precio fuera de Chile (USD)</label>
+              <input
+                id="precio-usd"
+                type="number"
+                min={0}
+                step={1}
+                value={form.priceUsdCents / 100}
+                onChange={event =>
+                  setForm({ ...form, priceUsdCents: Math.round(Number(event.target.value) * 100) })
+                }
+              />
+              <p style={{ fontSize: ".74rem", color: "var(--muted)", margin: 0 }}>
+                {form.priceUsdCents > 0
+                  ? `${formatUsd(form.priceUsdCents)} · lo ven EE.UU. y el resto del mundo`
+                  : "En 0 no se vende en dólares."}
+              </p>
+              {errors.priceUsdCents ? <p className="field-error">{errors.priceUsdCents}</p> : null}
+            </div>
+
+            <div className="field">
               <label htmlFor="acceso">Duración del acceso</label>
               <select
                 id="acceso"
@@ -322,6 +344,14 @@ export default function AdminCoursesPage() {
                   </td>
                   <td data-label="Precio">
                     {course.priceClp > 0 ? formatClp(course.priceClp) : "Sin definir"}
+                    {course.priceUsdCents > 0 ? (
+                      <>
+                        <br />
+                        <small style={{ color: "var(--muted)" }}>
+                          {formatUsd(course.priceUsdCents)}
+                        </small>
+                      </>
+                    ) : null}
                   </td>
                   <td data-label="Acceso">{accessLabel(course.accessMonths)}</td>
                   <td data-label="Alumnas">{course.enrollmentCount}</td>

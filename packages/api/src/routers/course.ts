@@ -15,6 +15,17 @@ export const courseRouter = router({
       });
     }
 
+    // El precio en pesos es sólo para Chile: quien navega desde otro país (aunque elija "Chile" a mano)
+    // paga en dólares. Sin la cabecera (desarrollo local) no se bloquea.
+    const country = ctx.req.headers.get("x-vercel-ip-country")?.toUpperCase();
+    if (country && country !== "CL") {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message:
+          "El pago en pesos chilenos es sólo desde Chile. Desde tu país el curso se paga en dólares.",
+      });
+    }
+
     const ip = ctx.req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "desconocida";
     if (isRateLimited(`course-purchase:${ip}`, 12, 10 * 60_000)) {
       throw new TRPCError({

@@ -1,14 +1,16 @@
 import { ArrowUpRight, GraduationCap, Users } from "lucide-react";
 import Link from "next/link";
-import { formatClp } from "@naty/shared";
 import { JsonLd } from "@/components/JsonLd";
+import { RegionSwitcher } from "@/components/RegionSwitcher";
 import { coursePageContent } from "@/content/natyContent";
 import { api, safeQuery } from "@/lib/api-server";
+import { coursePriceLabel } from "@/lib/course-price";
+import { getPricingRegion } from "@/lib/region";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { whatsappWithMessage } from "@/lib/site";
 
-// Next.js lee este valor estáticamente, así que debe ser un literal.
-export const revalidate = 300;
+// La página depende del país de la visita (precio en CLP o USD), así que se arma en cada petición.
+export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
   title: "Curso para profesionales · Retiro de acrocordones",
@@ -20,6 +22,7 @@ export const metadata = buildMetadata({
 export default async function CoursePage() {
   // Los cursos los publica Naty desde el panel (Cursos): cuando marca uno como
   // publicado aparece aquí sin tocar el código.
+  const region = await getPricingRegion();
   const courses = await safeQuery(() => api.catalog.listCourses(), [], "catalog.listCourses");
   const syllabus = courses[0]
     ? await safeQuery(
@@ -77,6 +80,7 @@ export default async function CoursePage() {
           >
             {coursePageContent.action} <ArrowUpRight size={18} aria-hidden="true" />
           </a>
+          <RegionSwitcher region={region} path="/curso" />
         </div>
       </section>
 
@@ -135,9 +139,7 @@ export default async function CoursePage() {
                   <div className="service-meta">
                     <p>
                       <span>Valor</span>
-                      <strong>
-                        {course.priceClp > 0 ? formatClp(course.priceClp) : "Consulta el valor"}
-                      </strong>
+                      <strong>{coursePriceLabel(course, region) ?? "Consulta el valor"}</strong>
                     </p>
                     <p>
                       <span>Acceso</span>

@@ -99,6 +99,13 @@
       "when": 1796173488238,
       "tag": "0013_fresh_obadiah_stane",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797538500388,
+      "tag": "0014_precio_usd",
+      "breakpoints": true
     }
   ]
 }

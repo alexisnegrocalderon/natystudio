@@ -1,14 +1,17 @@
 import { CheckCircle2 } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { formatClp } from "@naty/shared";
 import { CourseCheckout } from "@/components/CourseCheckout";
 import { JsonLd } from "@/components/JsonLd";
+import { RegionSwitcher } from "@/components/RegionSwitcher";
 import { api, safeQuery } from "@/lib/api-server";
+import { coursePriceLabel } from "@/lib/course-price";
+import { getPricingRegion } from "@/lib/region";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import { whatsappWithMessage } from "@/lib/site";
 
-// Next.js lee este valor estáticamente, así que debe ser un literal.
-export const revalidate = 300;
+// La página depende del país de la visita (precio en CLP o USD), así que se arma en cada petición.
+export const dynamic = "force-dynamic";
 
 type Params = Promise<{ slug: string }>;
 
@@ -40,8 +43,9 @@ const INCLUDES = [
 
 export default async function CourseDetailPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const course = await getCourse(slug);
+  const [course, region] = await Promise.all([getCourse(slug), getPricingRegion()]);
   if (!course) notFound();
+  const priceLabel = coursePriceLabel(course, region);
 
   const lessonCount = course.modules.reduce((sum, module) => sum + module.lessons.length, 0);
   const paragraphs = (course.longDescription ?? "").split(/\n{2,}/).filter(Boolean);
@@ -84,15 +88,16 @@ export default async function CourseDetailPage({ params }: { params: Params }) {
             </p>
             <p>
               <span>Valor</span>
-              {course.priceClp > 0 ? formatClp(course.priceClp) : "Consulta el valor"}
+              {priceLabel ?? "Consulta el valor"}
             </p>
           </div>
 
-          {course.priceClp > 0 ? (
+          {priceLabel ? (
             <a className="primary-link" href="#inscribirme" style={{ marginTop: "1.4rem" }}>
               Quiero inscribirme
             </a>
           ) : null}
+          <RegionSwitcher region={region} path={`/curso/${course.slug}`} />
         </div>
       </section>
 
@@ -177,7 +182,25 @@ export default async function CourseDetailPage({ params }: { params: Params }) {
             Empieza <em>hoy.</em>
           </h2>
         </div>
-        {course.priceClp > 0 ? (
+        {region !== "cl" && priceLabel ? (
+          // El pago en dólares (PayPal) llega en la siguiente etapa; mientras, la inscripción va por WhatsApp.
+          <div className="notice">
+            <span>
+              Valor del curso online: <strong>{priceLabel}</strong>. Curso dirigido sólo a
+              profesionales de la salud.{" "}
+              <a
+                className="text-link"
+                href={whatsappWithMessage(
+                  `Hola, quiero inscribirme en el curso "${course.title}" desde fuera de Chile.`
+                )}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Escríbenos para inscribirte
+              </a>
+            </span>
+          </div>
+        ) : region === "cl" && course.priceClp > 0 ? (
           <CourseCheckout
             course={{
               id: course.id,
