@@ -697,9 +697,16 @@ export const coursePayments = pgTable(
     /** Identificador del pago en Mercado Pago. Único: hace idempotente el webhook. */
     externalId: varchar("external_id", { length: 64 }).unique(),
     status: paymentStatusEnum("status").notNull().default("pending"),
-    /** Lo cobrado a la alumna (precio + comisiones). */
+    /** Lo cobrado a la alumna (precio + comisiones). En pagos en dólares queda en 0: ver `amountUsdCents`. */
     amountClp: integer("amount_clp").notNull(),
     feeClp: integer("fee_clp").notNull().default(0),
+    /** Quién cobró: Mercado Pago (CLP, Chile) o PayPal (USD, resto del mundo). */
+    provider: varchar("provider", { length: 20 }).notNull().default("mercadopago"),
+    currency: varchar("currency", { length: 3 }).notNull().default("CLP"),
+    /** Lo cobrado en centavos de dólar cuando `currency` es USD. */
+    amountUsdCents: integer("amount_usd_cents").notNull().default(0),
+    /** Profesión y licencia que declaró quien compra (el curso es sólo para profesionales de la salud). */
+    buyerInfo: text("buyer_info"),
     rawPayload: text("raw_payload"),
     createdAt: instant("created_at").notNull().defaultNow(),
     updatedAt: instant("updated_at").notNull().defaultNow(),

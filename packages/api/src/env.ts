@@ -70,6 +70,18 @@ export const ENV = {
     secret: optional("ANC_SALES_SECRET"),
   },
 
+  /**
+   * PayPal: cobra el curso en dólares fuera de Chile. Sin Client ID y Secret el pago en USD queda apagado
+   * y la página ofrece inscribirse por WhatsApp. `PAYPAL_ENV` es "sandbox" (pruebas) o "live" (real).
+   */
+  paypal: {
+    clientId: optional("PAYPAL_CLIENT_ID"),
+    clientSecret: optional("PAYPAL_CLIENT_SECRET"),
+    env: optional("PAYPAL_ENV", "sandbox") === "live" ? ("live" as const) : ("sandbox" as const),
+    /** Id del webhook registrado en PayPal; sin él no se aceptan avisos (no se puede validar su firma). */
+    webhookId: optional("PAYPAL_WEBHOOK_ID"),
+  },
+
   /** Redacción con IA (mailing y descripciones de servicios). Vacío = los botones de IA quedan apagados. */
   geminiApiKey: optional("GEMINI_API_KEY"),
   geminiModel: optional("GEMINI_MODEL", "gemini-3.6-flash"),
@@ -89,6 +101,8 @@ export const ENV = {
   /** Subida de fotos de servicios. Vacío = el form no ofrece cargar imagen. */
   blobReadWriteToken: optional("BLOB_READ_WRITE_TOKEN"),
 } as const;
+
+export const paypalEnabled = Boolean(ENV.paypal.clientId && ENV.paypal.clientSecret);
 
 // Con la cuenta de Naty conectada por OAuth se cobra con su propio token, así
 // que MP_ACCESS_TOKEN ya no es obligatorio: basta con las credenciales de la

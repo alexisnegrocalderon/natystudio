@@ -101,6 +101,9 @@ export async function reportCourseSale(coursePaymentId: number, kind: SaleEventK
     await ensureCourseSchema();
     const [payment] = await db.select().from(coursePayments).where(eq(coursePayments.id, coursePaymentId)).limit(1);
     if (!payment) return;
+    // El contrato con el panel de ANC es sólo en pesos: las ventas en dólares (PayPal) quedan en "Ventas" del sitio
+    // pero no se envían hasta acordar con el panel cómo informar otra moneda.
+    if (payment.currency !== "CLP") return;
 
     if (kind === "refunded") {
       const [paid] = await db

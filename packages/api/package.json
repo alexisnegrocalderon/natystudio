@@ -22,6 +22,7 @@
     "./services/mercadopago": "./src/services/mercadopago.ts",
     "./services/mercadopago-connection": "./src/services/mercadopago-connection.ts",
     "./services/payments": "./src/services/payments.ts",
+    "./services/paypal": "./src/services/paypal.ts",
     "./services/rateLimit": "./src/services/rateLimit.ts",
     "./services/student-auth": "./src/services/student-auth.ts",
     "./routers/admin-customers": "./src/routers/admin-customers.ts"

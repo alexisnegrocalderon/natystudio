@@ -1,4 +1,4 @@
-import { ENV } from "../env";
+import { ENV, paypalEnabled } from "../env";
 import { getMpConnection } from "../services/mercadopago-connection";
 import { router, publicProcedure } from "../trpc";
 import { adminRouter } from "./admin";
@@ -16,14 +16,14 @@ export const appRouter = router({
    * Naty haya conectado su cuenta de Mercado Pago desde Ajustes.
    */
   config: publicProcedure.query(async () => {
-    if (!ENV.paymentsEnabled) return { paymentsEnabled: false, mercadoPagoPublicKey: "" };
+    if (!ENV.paymentsEnabled) return { paymentsEnabled: false, mercadoPagoPublicKey: "", paypalEnabled };
 
     const connection = await getMpConnection();
     // Sin la llave pública de la cuenta conectada no se muestra el paso de
     // pago: tokenizar con la llave de otra cuenta haría fallar cada cobro.
-    if (!connection?.sellerPublicKey) return { paymentsEnabled: false, mercadoPagoPublicKey: "" };
+    if (!connection?.sellerPublicKey) return { paymentsEnabled: false, mercadoPagoPublicKey: "", paypalEnabled };
 
-    return { paymentsEnabled: true, mercadoPagoPublicKey: connection.sellerPublicKey };
+    return { paymentsEnabled: true, mercadoPagoPublicKey: connection.sellerPublicKey, paypalEnabled };
   }),
 
   catalog: catalogRouter,
