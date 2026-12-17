@@ -22,7 +22,7 @@ export const INDEXING_ENABLED = process.env.NEXT_PUBLIC_INDEXING_ENABLED === "tr
 export const SITE_NAME = "naty.studio";
 
 export const SITE_DESCRIPTION =
-  "Enfermera estética en Valparaíso y Providencia (Santiago) especializada en retiro de acrocordones. Evaluación personalizada, técnica segura y formación para profesionales.";
+  "Enfermera estética en Viña del Mar y Providencia (Santiago) especializada en retiro de acrocordones. Evaluación personalizada, técnica segura y formación para profesionales.";
 
 export const BUSINESS = {
   name: "naty.studio",
@@ -44,14 +44,14 @@ export const BUSINESS = {
  */
 export const LOCATIONS = [
   {
-    slug: "valparaiso",
-    name: "Valparaíso",
-    city: "Valparaíso",
+    slug: "vina-del-mar",
+    name: "Viña del Mar",
+    city: "Viña del Mar",
     region: "Región de Valparaíso",
     /** Sin dirección exacta publicada todavía: se completa cuando Naty la confirme. */
     streetAddress: "",
-    latitude: -33.0472,
-    longitude: -71.6127,
+    latitude: -33.0153,
+    longitude: -71.55,
   },
   {
     slug: "providencia",

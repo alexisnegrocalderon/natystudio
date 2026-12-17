@@ -4,8 +4,8 @@ import { renderEmail, type TemplateData } from "./email-templates";
 const base: TemplateData = {
   customerName: "Alexis Negro",
   serviceName: "Retiro de acrocordones",
-  locationName: "Valparaíso",
-  locationCity: "Valparaíso",
+  locationName: "Viña del Mar",
+  locationCity: "Viña del Mar",
   startsAt: new Date("2026-11-20T14:00:00Z"),
   endsAt: new Date("2026-11-20T15:00:00Z"),
   durationMin: 60,

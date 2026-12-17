@@ -113,6 +113,13 @@
       "when": 1797543519269,
       "tag": "0015_pagos_paypal",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797550498907,
+      "tag": "0016_sede_vina_del_mar",
+      "breakpoints": true
     }
   ]
 }

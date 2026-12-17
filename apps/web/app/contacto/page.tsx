@@ -10,7 +10,7 @@ import { BUSINESS, LOCATIONS, whatsappWithMessage } from "@/lib/site";
 export const metadata = buildMetadata({
   title: "Contacto y ubicación · naty.studio",
   description:
-    "Contacta a naty.studio en Valparaíso o Providencia (Santiago): reserva tu hora en línea, escríbenos por WhatsApp o revisa nuestro Instagram. Atención de enfermería estética con evaluación previa.",
+    "Contacta a naty.studio en Viña del Mar o Providencia (Santiago): reserva tu hora en línea, escríbenos por WhatsApp o revisa nuestro Instagram. Atención de enfermería estética con evaluación previa.",
   path: "/contacto",
 });
 

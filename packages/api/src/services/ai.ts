@@ -40,7 +40,7 @@ async function generateText(parts: ContentPart[], temperature = 0.6): Promise<st
 }
 
 const BUSINESS_CONTEXT =
-  "naty.studio, un negocio de enfermería estética en Chile (sedes en Valparaíso y Providencia) " +
+  "naty.studio, un negocio de enfermería estética en Chile (sedes en Viña del Mar y Providencia) " +
   "especializado en retiro de acrocordones y formación para profesionales de la salud.";
 
 function parseTagged(raw: string, tags: string[]): Record<string, string> {

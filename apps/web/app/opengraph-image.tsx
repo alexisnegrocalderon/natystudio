@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-export const alt = "Retiro de Acrocordones · Natalia Rodríguez Studio, Valparaíso y Providencia";
+export const alt = "Retiro de Acrocordones · Natalia Rodríguez Studio, Viña del Mar y Providencia";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -78,7 +78,7 @@ export default function OpengraphImage() {
               Enfermera estética
             </span>
             <span style={{ color: "#3b1626", fontSize: 24, letterSpacing: 3, textTransform: "uppercase" }}>
-              Valparaíso · Providencia
+              Viña del Mar · Providencia
             </span>
           </div>
         </div>

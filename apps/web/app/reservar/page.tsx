@@ -4,7 +4,7 @@ import { noIndexMetadata } from "@/lib/seo";
 
 export const metadata = {
   title: "Reservar hora",
-  description: "Agenda tu hora en naty.studio, en Valparaíso o Providencia.",
+  description: "Agenda tu hora en naty.studio, en Viña del Mar o Providencia.",
   // El embudo no aporta nada a la búsqueda y sus URLs llevan parámetros de
   // estado: mantenerlo fuera del índice evita ruido y contenido duplicado.
   ...noIndexMetadata,
