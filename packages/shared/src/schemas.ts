@@ -29,12 +29,30 @@ export const availabilityQuerySchema = z.object({
   to: z.iso.date(),
 });
 
+/**
+ * Origen de la visita (UTM, clics de anuncios). Lo arma el navegador y es sólo informativo: se
+ * limita el largo de cada campo y nada de esto se usa para decidir precios ni permisos.
+ */
+export const attributionSchema = z.object({
+  source: z.string().trim().max(120).optional(),
+  medium: z.string().trim().max(120).optional(),
+  campaign: z.string().trim().max(200).optional(),
+  content: z.string().trim().max(200).optional(),
+  term: z.string().trim().max(200).optional(),
+  fbclid: z.string().trim().max(300).optional(),
+  gclid: z.string().trim().max(300).optional(),
+  landing: z.string().trim().max(300).optional(),
+  referrer: z.string().trim().max(300).optional(),
+});
+export type Attribution = z.infer<typeof attributionSchema>;
+
 export const createBookingSchema = z.object({
   serviceIds: z.array(z.number().int().positive()).min(1).max(10),
   locationId: z.number().int().positive(),
   /** Instante exacto de inicio en UTC (ISO 8601). Lo entrega `availability.getSlots`. */
   startsAt: z.iso.datetime(),
   customer: customerInputSchema,
+  attribution: attributionSchema.optional(),
 });
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 
@@ -91,6 +109,7 @@ export const leadCaptureSchema = z.object({
   name: z.string().trim().max(120).optional(),
   serviceId: z.number().int().positive().optional(),
   step: z.string().trim().max(40),
+  attribution: attributionSchema.optional(),
 });
 
 export const contactFormSchema = z.object({

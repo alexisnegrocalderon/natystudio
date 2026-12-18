@@ -273,9 +273,19 @@ export async function purchaseCourse(input: CoursePurchaseInput): Promise<Course
 /** Estado de una compra, para el sondeo mientras el pago se valida. La referencia pública no se adivina. */
 export async function getCoursePurchaseStatus(
   publicId: string
-): Promise<{ status: PaymentStatus } | null> {
+): Promise<{
+  status: PaymentStatus;
+  currency: string;
+  amountClp: number;
+  amountUsdCents: number;
+} | null> {
   const [row] = await db
-    .select({ status: coursePayments.status })
+    .select({
+      status: coursePayments.status,
+      currency: coursePayments.currency,
+      amountClp: coursePayments.amountClp,
+      amountUsdCents: coursePayments.amountUsdCents,
+    })
     .from(coursePayments)
     .where(eq(coursePayments.publicId, publicId))
     .limit(1);

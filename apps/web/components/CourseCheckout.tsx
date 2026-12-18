@@ -5,6 +5,7 @@ import { CheckCircle2, Loader2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { estimateServiceFee, formatClp } from "@naty/shared";
+import { PurchaseTracker } from "@/components/PurchaseTracker";
 import { BRICK_CUSTOMIZATION, ensureMercadoPago } from "@/lib/mercadopago-client";
 import { trpc } from "@/lib/trpc";
 import { whatsappWithMessage } from "@/lib/site";
@@ -32,6 +33,8 @@ export function CourseCheckout({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pendingPublicId, setPendingPublicId] = useState<string | null>(null);
+  // Para avisar la compra a la publicidad: el id del pago aprobado (sirve para no contarla dos veces).
+  const [paidPublicId, setPaidPublicId] = useState<string | null>(null);
 
   const purchase = trpc.course.purchase.useMutation();
 
@@ -54,6 +57,7 @@ export function CourseCheckout({
   useEffect(() => {
     if (!pendingPublicId || !polled) return;
     if (polled.status === "approved") {
+      setPaidPublicId(pendingPublicId);
       setPendingPublicId(null);
       setStep("listo");
     } else if (polled.status === "rejected" || polled.status === "cancelled") {
@@ -93,8 +97,10 @@ export function CourseCheckout({
         },
       });
 
-      if (response.outcome === "approved") setStep("listo");
-      else if (response.outcome === "in_process") setPendingPublicId(response.publicId);
+      if (response.outcome === "approved") {
+        setPaidPublicId(response.publicId);
+        setStep("listo");
+      } else if (response.outcome === "in_process") setPendingPublicId(response.publicId);
       else setNotice({ tone: "error", message: response.message });
     } catch (error) {
       setNotice({
@@ -139,6 +145,9 @@ export function CourseCheckout({
         role="status"
         style={{ display: "grid", gap: ".8rem", justifyItems: "start" }}
       >
+        {paidPublicId ? (
+          <PurchaseTracker id={paidPublicId} value={course.priceClp} currency="CLP" />
+        ) : null}
         <p
           style={{
             margin: 0,

@@ -5,6 +5,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   serial,
@@ -16,6 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 import {
   APPOINTMENT_STATUSES,
+  type Attribution,
   COURSE_PATH_MODES,
   EMAIL_JOB_KINDS,
   ENROLLMENT_STATUSES,
@@ -246,6 +248,8 @@ export const appointments = pgTable(
     /** Autoriza cancelar o reagendar desde el enlace del correo. */
     cancelToken: varchar("cancel_token", { length: 64 }).notNull(),
     customerNotes: text("customer_notes"),
+    /** Origen de la visita que reservó (UTM, anuncio). Informativo: sirve para saber qué publicidad vende. */
+    attribution: jsonb("attribution").$type<Attribution>(),
     adminNotes: text("admin_notes"),
     createdAt: instant("created_at").notNull().defaultNow(),
     updatedAt: instant("updated_at").notNull().defaultNow(),
@@ -462,6 +466,8 @@ export const leads = pgTable(
     serviceId: integer("service_id").references(() => services.id, { onDelete: "set null" }),
     /** Último paso del embudo alcanzado antes de abandonar. */
     step: varchar("step", { length: 40 }).notNull(),
+    /** Origen de la visita la primera vez que dejó su correo. */
+    attribution: jsonb("attribution").$type<Attribution>(),
     convertedAt: instant("converted_at"),
     createdAt: instant("created_at").notNull().defaultNow(),
   },
