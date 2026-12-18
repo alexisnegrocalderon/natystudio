@@ -7,10 +7,16 @@ import { whatsappWithMessage } from "@/lib/site";
 
 /** Donde el botón estorba o no corresponde: panel, aula, reserva y pagos. */
 const HIDDEN_PREFIXES = ["/admin", "/aula", "/reservar", "/curso/pago"];
+/** Páginas con barra fija propia (ya incluye WhatsApp): el botón flotante sobraría. */
+const HIDDEN_EXACT = ["/", "/internacional"];
 
 export function WhatsappFloat() {
   const pathname = usePathname();
-  if (HIDDEN_PREFIXES.some(prefix => pathname.startsWith(prefix))) return null;
+  if (
+    HIDDEN_EXACT.includes(pathname) ||
+    HIDDEN_PREFIXES.some(prefix => pathname.startsWith(prefix))
+  )
+    return null;
 
   return (
     <a

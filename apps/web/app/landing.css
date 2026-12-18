@@ -1,0 +1,543 @@
+/* Páginas comerciales: portada de Chile (.lc) y portada de fuera de Chile (.lu). */
+
+.sticky-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.65rem 0.9rem calc(0.65rem + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 20px rgba(42, 16, 32, 0.08);
+}
+.sticky-bar-wa {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: #25d366;
+  color: #0b3d1e;
+}
+.sticky-bar-cta {
+  flex: 1;
+  text-align: center;
+  padding: 0.95rem 1rem;
+  border-radius: 999px;
+  background: var(--rose);
+  color: var(--paper);
+  font-weight: 800;
+  text-decoration: none;
+}
+@media (min-width: 900px) {
+  .sticky-bar {
+    display: none;
+  }
+}
+
+/* ───────────── Chile ───────────── */
+.lc {
+  margin-top: calc(-1 * var(--nav-offset));
+  padding-bottom: 5.5rem;
+}
+.lc-bar {
+  padding: calc(var(--nav-offset) - 0.6rem) 1rem 0.6rem;
+  background: #2a1020;
+  color: #fff;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin: 0 calc(50% - 50vw);
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.lc-hero {
+  display: grid;
+  gap: 1.6rem;
+  margin: 0 calc(50% - 50vw);
+  padding: 1.8rem 1.25rem 2.2rem;
+  background: var(--rose);
+  color: #2a1020;
+}
+.lc-eyebrow {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.lc-hero h1 {
+  margin: 0 0 0.8rem;
+  font-size: clamp(2.2rem, 8vw, 3.6rem);
+  line-height: 1.04;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.lc h1,
+.lc h2 {
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+}
+.lc-hero h1 span {
+  display: inline;
+  padding: 0.04em 0.3em;
+  border-radius: 0.4rem;
+  background: #2a1020;
+  color: #fff;
+  line-height: 1.3;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.lc-lede {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+.lc-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.lc-checks li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-weight: 700;
+}
+.lc-checks i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: #2a1020;
+  color: #fff;
+}
+.lc-offer {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1.2rem;
+  border-radius: 1.4rem;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(42, 16, 32, 0.25);
+}
+.lc-portrait {
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+  object-fit: cover;
+}
+.lc-offer-price strong {
+  display: block;
+  font-size: clamp(1.6rem, 6vw, 2.2rem);
+  font-weight: 900;
+  line-height: 1.1;
+}
+.lc-offer-price small {
+  color: var(--paper-muted);
+}
+.lc-offer-note {
+  margin: 0;
+  color: var(--paper-muted);
+  font-size: 0.9rem;
+}
+.lc-cta {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  align-items: center;
+  padding: 1.05rem 1rem;
+  border-radius: 0.9rem;
+  background: #2a1020;
+  color: #fff;
+  font-weight: 900;
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+.lc-wa {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border-radius: 0.9rem;
+  border: 2px solid #25d366;
+  color: #0b3d1e;
+  font-weight: 800;
+  text-decoration: none;
+}
+.lc-fine {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--paper-muted);
+}
+.lc-proof {
+  display: flex;
+  justify-content: space-around;
+  gap: 0.8rem;
+  padding: 1.2rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--paper-muted);
+}
+.lc-proof b {
+  display: block;
+  font-size: 1.4rem;
+  color: var(--rose-pale);
+}
+.lc-section {
+  max-width: 1120px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 2rem 0.2rem 0.5rem;
+}
+.lc-section h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.lc-soft {
+  max-width: none;
+  margin: 1.5rem calc(50% - 50vw) 0;
+  padding: 2rem max(1.25rem, calc((100vw - 1120px) / 2));
+  background: var(--ink-soft);
+}
+.lc-steps {
+  display: grid;
+  gap: 0.7rem;
+  max-width: 720px;
+}
+.lc-steps div {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  padding: 0.9rem;
+  border-radius: 1rem;
+  background: #fff;
+  color: var(--paper-muted);
+}
+.lc-steps b {
+  display: block;
+  color: var(--paper);
+}
+.lc-steps i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--rose);
+  color: #2a1020;
+  font-style: normal;
+  font-weight: 900;
+}
+.lc-quote {
+  margin: 0 0 0.8rem;
+  padding: 1rem;
+  border: 2px solid #ffd0dc;
+  border-radius: 1.1rem;
+  color: var(--paper-muted);
+  line-height: 1.5;
+}
+.lc-quote span {
+  display: block;
+  color: var(--rose);
+  letter-spacing: 0.15em;
+}
+.lc-quote cite {
+  display: block;
+  margin-top: 0.4rem;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--paper);
+}
+.lc-ba {
+  display: grid;
+  gap: 0.8rem;
+}
+.lc-ba figure {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0;
+}
+.lc-ba img {
+  width: 100%;
+  height: auto;
+  border-radius: 0.8rem;
+}
+.lc-guarantee {
+  padding: 1.3rem;
+  border-radius: 1.2rem;
+  background: #2a1020;
+  color: #fff;
+  text-align: center;
+}
+.lc-guarantee strong {
+  display: block;
+  font-size: 1.3rem;
+  margin-bottom: 0.4rem;
+}
+.lc-guarantee p {
+  margin: 0;
+  line-height: 1.5;
+}
+.lc-final {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: center;
+  text-align: center;
+}
+.lc-final .lc-cta {
+  width: min(100%, 420px);
+}
+@media (min-width: 900px) {
+  .lc-steps {
+    max-width: none;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .lc {
+    padding-bottom: 2rem;
+  }
+  .lc-hero {
+    grid-template-columns: 1.2fr 0.8fr;
+    align-items: center;
+    gap: 3rem;
+    padding: 3.5rem max(1.25rem, calc((100vw - 1120px) / 2)) 3.5rem;
+  }
+}
+
+/* ───────────── Fuera de Chile ───────────── */
+.lu {
+  position: relative;
+  overflow: hidden;
+  margin-top: calc(-1 * var(--nav-offset));
+  padding: var(--nav-offset) 0 5.5rem;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  background: #16080f;
+  color: #fff;
+}
+.lu > * {
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 1120px;
+}
+.lu-hero {
+  position: relative;
+  padding: 2rem 1.25rem 2.4rem;
+}
+.lu::before {
+  content: "";
+  position: absolute;
+  right: -90px;
+  top: 0;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ff2e7e 0, rgba(255, 46, 126, 0) 65%);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.lu-badge {
+  position: relative;
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid rgba(241, 215, 161, 0.5);
+  border-radius: 999px;
+  color: #f1d7a1;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.lu-hero h1 {
+  position: relative;
+  margin: 1rem 0 0.8rem;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.4rem, 9vw, 4.2rem);
+  line-height: 1.02;
+}
+.lu-hero h1 em {
+  font-style: italic;
+  background: linear-gradient(90deg, #ff5c89, #f1d7a1);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.lu-lede {
+  position: relative;
+  max-width: 34rem;
+  color: #e6c9d4;
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+.lu-cta {
+  position: relative;
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.4rem;
+  padding: 1.05rem 1.6rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff2e7e, #ff7aa6);
+  color: #16080f;
+  font-weight: 900;
+  text-decoration: none;
+  box-shadow: 0 10px 30px rgba(255, 46, 126, 0.4);
+}
+.lu-portrait {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin-top: 1.6rem;
+  border-radius: 1.6rem;
+  border: 1px solid rgba(241, 215, 161, 0.4);
+}
+.lu-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  width: calc(100% - 2.5rem);
+  padding: 1rem 0;
+  border: 1px solid rgba(241, 215, 161, 0.3);
+  border-radius: 1.3rem;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: center;
+}
+.lu-stats b {
+  display: block;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: 1.7rem;
+  color: #f1d7a1;
+  font-weight: 400;
+}
+.lu-stats span {
+  font-size: 0.78rem;
+  color: #e6c9d4;
+}
+.lu-section {
+  padding: 2.2rem 1.25rem 0.4rem;
+}
+.lu-k {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f1d7a1;
+}
+.lu-section h2 {
+  margin: 0.4rem 0 1.1rem;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.9rem, 6vw, 2.6rem);
+  line-height: 1.08;
+}
+.lu-card {
+  margin-bottom: 0.75rem;
+  padding: 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.3rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e6c9d4;
+  line-height: 1.5;
+}
+.lu-card b {
+  display: block;
+  color: #fff;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-weight: 400;
+  font-size: 1.15rem;
+}
+.lu-card span {
+  float: left;
+  margin-right: 0.9rem;
+  color: #ff5c89;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.lu-price {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: calc(100% - 2.5rem);
+  margin-top: 1rem;
+  padding: 1.2rem;
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, #f1d7a1, #ffe9be);
+  color: #16080f;
+}
+.lu-price b {
+  display: block;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-weight: 400;
+  font-size: 2.2rem;
+}
+.lu-price small {
+  opacity: 0.7;
+}
+.lu-price-btn {
+  padding: 0.8rem 1.2rem;
+  border-radius: 999px;
+  background: #16080f;
+  color: #f1d7a1;
+  font-weight: 800;
+  text-decoration: none;
+}
+.lu-quote {
+  margin: 0 0 1.1rem;
+  padding-left: 0.9rem;
+  border-left: 2px solid #ff5c89;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-style: italic;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+.lu-quote cite {
+  display: block;
+  margin-top: 0.4rem;
+  font-family: inherit;
+  font-style: normal;
+  font-size: 0.8rem;
+  color: #f1d7a1;
+}
+.lu-faq .faq-item {
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.lu-faq .faq-item div {
+  color: #e6c9d4;
+}
+.lu-disclaimer {
+  padding: 1.6rem 1.25rem 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #b9909f;
+}
+@media (min-width: 900px) {
+  .lu {
+    padding-bottom: 3rem;
+  }
+  .lu-hero {
+    padding: 4rem 1.25rem 3rem;
+  }
+}
