@@ -23,10 +23,11 @@ export const beforeAfterPhotos: BeforeAfter[] = [];
 export const portraitUrl = process.env.NEXT_PUBLIC_PORTRAIT_URL ?? "";
 
 export const chileLanding = {
-  bar: "Reserva en línea · confirmación al instante por correo",
+  trust: "Reserva en línea y recibe la confirmación al instante por correo.",
   eyebrow: "Enfermera estética · Viña del Mar y Providencia",
-  title: "Retiro de acrocordones",
-  highlight: "seguro y personalizado",
+  title: "Retiro de",
+  accent: "acrocordones.",
+  highlight: "Seguro, cuidadoso y personalizado.",
   lede: "Atención presencial con enfermera estética: evaluación previa, técnica cuidadosa e indicaciones claras para después.",
   checks: [
     "Evaluación previa de tu caso",
