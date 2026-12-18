@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, MessageCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, Clock, MessageCircle, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatDuration } from "@naty/shared";
@@ -43,27 +43,24 @@ export function ChileLanding({ service }: { service: LandingService | null }) {
 
         <div className="lc-hero-inner">
           <div className="lc-hero-copy reveal-up">
-            <Image
-              src="/logo-white.png"
-              alt="Natalia Rodríguez Studio"
-              width={1519}
-              height={572}
-              priority
-              className="hero-logo"
-            />
+            <p className="lc-ribbon">
+              <Clock size={15} aria-hidden="true" />
+              {chileLanding.bar}
+            </p>
             <p className="eyebrow">
               <span className="eyebrow-dot" />
               {chileLanding.eyebrow}
             </p>
             <h1>
-              {chileLanding.title} <em>{chileLanding.accent}</em>
+              {chileLanding.title} <span>{chileLanding.highlight}</span>
             </h1>
-            <p className="lc-kicker">{chileLanding.highlight}</p>
             <p className="lc-lede">{chileLanding.lede}</p>
             <ul className="lc-checks">
               {chileLanding.checks.map(item => (
                 <li key={item}>
-                  <Check size={16} aria-hidden="true" />
+                  <i aria-hidden="true">
+                    <Check size={13} strokeWidth={3} />
+                  </i>
                   {item}
                 </li>
               ))}
@@ -89,7 +86,7 @@ export function ChileLanding({ service }: { service: LandingService | null }) {
             </div>
             <p className="lc-offer-note">{chileLanding.offerNote}</p>
             <Link className="primary-link lc-offer-cta" href={bookHref}>
-              Reservar mi hora <ArrowUpRight size={18} aria-hidden="true" />
+              Reservar mi hora ahora <ArrowRight size={18} aria-hidden="true" />
             </Link>
             <a className="ghost-link lc-offer-wa" href={whatsapp} target="_blank" rel="noreferrer">
               <MessageCircle size={17} aria-hidden="true" /> Preguntar por WhatsApp
