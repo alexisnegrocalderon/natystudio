@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import type { ReactNode } from "react";
+import { Analytics } from "@/components/Analytics";
 import { JsonLd } from "@/components/JsonLd";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { WhatsappFloat } from "@/components/WhatsappFloat";
 import { Toaster } from "@/components/ui/sonner";
 import { localBusinessJsonLd } from "@/lib/seo";
 import { INDEXING_ENABLED, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -59,6 +61,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <main id="contenido">{children}</main>
             <SiteFooter />
           </div>
+          <WhatsappFloat />
+          <Analytics />
           <Toaster />
           <ScrollReveal />
         </TrpcProvider>

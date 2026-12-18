@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import { PurchaseTracker } from "@/components/PurchaseTracker";
 import { api, safeQuery } from "@/lib/api-server";
 import { buildMetadata } from "@/lib/seo";
 
@@ -39,6 +40,13 @@ export default async function PaymentResultPage({
       >
         {status === "approved" ? (
           <>
+            {p && result ? (
+              <PurchaseTracker
+                id={p}
+                value={result.currency === "USD" ? result.amountUsdCents / 100 : result.amountClp}
+                currency={result.currency === "USD" ? "USD" : "CLP"}
+              />
+            ) : null}
             <p
               style={{
                 margin: 0,

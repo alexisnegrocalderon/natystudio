@@ -23,6 +23,8 @@ import {
   formatDuration,
 } from "@naty/shared";
 import { AvailabilityCalendar } from "@/components/booking/AvailabilityCalendar";
+import { track } from "@/lib/analytics";
+import { getAttribution } from "@/lib/attribution";
 import { addDaysToDay, businessToday, toBusinessDay } from "@/lib/dates";
 import { trpc } from "@/lib/trpc";
 
@@ -321,7 +323,9 @@ export function BookingFunnel() {
           phone: customer.phone,
           notes: customer.notes || undefined,
         },
+        attribution: getAttribution(),
       });
+      track({ name: "booking_completed" });
 
       if (result.payment) {
         // La reserva quedó retenida esperando pago: el paso siguiente es
@@ -341,6 +345,14 @@ export function BookingFunnel() {
     }
   }
 
+  // Una sola vez por visita al embudo: "empezó a reservar" y "dejó su correo" para la publicidad.
+  useEffect(() => {
+    track({ name: "booking_started" });
+  }, []);
+  useEffect(() => {
+    if (emailConfirmed) track({ name: "lead" });
+  }, [emailConfirmed]);
+
   /**
    * Guarda el contacto apenas hay un correo válido, aunque la persona
    * abandone antes de reservar. Con *debounce* para no mandar una petición
@@ -359,6 +371,7 @@ export function BookingFunnel() {
         phone: customer.phone || undefined,
         serviceId: selectedServices[0]?.id,
         step: step >= 4 ? "datos" : "horarios",
+        attribution: getAttribution(),
       });
     }, 800);
 

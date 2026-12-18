@@ -95,6 +95,7 @@ export async function createBooking(
           priceClp: totalPriceClp,
           cancelToken: generateToken(),
           customerNotes: input.customer.notes,
+          attribution: input.attribution,
         })
         .returning();
 

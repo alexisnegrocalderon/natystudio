@@ -159,6 +159,7 @@ export const leadRouter = router({
         phone: input.phone,
         serviceId: input.serviceId,
         step: input.step,
+        attribution: input.attribution,
       })
       .onConflictDoUpdate({
         target: [leads.email, leads.serviceId],
@@ -166,6 +167,8 @@ export const leadRouter = router({
           name: sql`coalesce(${input.name ?? null}, ${leads.name})`,
           phone: sql`coalesce(${input.phone ?? null}, ${leads.phone})`,
           step: input.step,
+          // Se conserva el origen de la primera vez: es el que trajo a la persona.
+          attribution: sql`coalesce(${leads.attribution}, ${input.attribution ? JSON.stringify(input.attribution) : null}::jsonb)`,
         },
       });
     return { ok: true } as const;
